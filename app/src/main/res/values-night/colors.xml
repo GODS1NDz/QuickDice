@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_page">#111317</color>
+    <color name="bg_card">#1B1E24</color>
+    <color name="bg_chip">#262A33</color>
+    <color name="text_primary">#F3F4F6</color>
+    <color name="text_secondary">#959BA8</color>
+    <color name="accent_vermilion">#EF6B59</color>
+    <color name="accent_vermilion_soft">#332120</color>
+    <color name="divider">#2A2E38</color>
+    <color name="die_surface">#232730</color>
+    <color name="die_border">#343A46</color>
+    <color name="die_pip_dark">#F3F4F6</color>
+    <color name="die_pip_red">#F26D5B</color>
+</resources>

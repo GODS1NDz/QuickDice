@@ -1,0 +1,1 @@
+# QuickDice ProGuard rules
