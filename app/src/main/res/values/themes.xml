@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.QuickDice" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.QuickDice" parent="Theme.AppCompat.NoActionBar">
         <item name="colorPrimary">@color/accent_yellow</item>
-        <item name="colorOnPrimary">#17171A</item>
+        <item name="colorAccent">@color/accent_yellow</item>
         <item name="colorControlActivated">@color/accent_yellow</item>
         <item name="android:windowBackground">@color/obsidian_bg_top</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -10,12 +10,17 @@
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
-    <style name="Theme.QuickDice.BottomSheet" parent="Theme.Material3.Dark.BottomSheetDialog">
-        <item name="bottomSheetStyle">@style/Widget.QuickDice.BottomSheet</item>
+    <style name="Theme.QuickDice.BottomDialog" parent="Theme.AppCompat.Dialog">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.62</item>
+        <item name="android:windowAnimationStyle">@style/Anim.QuickDice.BottomSheet</item>
     </style>
 
-    <style name="Widget.QuickDice.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
-        <item name="android:background">@android:color/transparent</item>
-        <item name="backgroundTint">@android:color/transparent</item>
+    <style name="Anim.QuickDice.BottomSheet" parent="@android:style/Animation">
+        <item name="android:windowEnterAnimation">@anim/slide_in_bottom</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_bottom</item>
     </style>
 </resources>

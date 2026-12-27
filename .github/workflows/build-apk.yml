@@ -33,23 +33,23 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p release-output
-          cp app/build/outputs/apk/release/app-release.apk release-output/QuickDice-v3.1.apk
+          cp app/build/outputs/apk/release/app-release.apk release-output/QuickDice-v3.2.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: QuickDice-v3.1-APK
-          path: release-output/QuickDice-v3.1.apk
+          name: QuickDice-v3.2-APK
+          path: release-output/QuickDice-v3.2.apk
           retention-days: 30
 
       - name: Publish Direct Download Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v3.1 >/dev/null 2>&1; then
-            gh release upload v3.1 release-output/QuickDice-v3.1.apk --clobber
+          if gh release view v3.2 >/dev/null 2>&1; then
+            gh release upload v3.2 release-output/QuickDice-v3.2.apk --clobber
           else
-            gh release create v3.1 release-output/QuickDice-v3.1.apk \
-              --title "QuickDice v3.1 (拟物金属开关 · 11帧丝滑通知栏动效 · 历史记录)" \
-              --notes "1. 修复状态栏重叠（Android 15 Insets 适配） 2. 自绘拉丝金属拟物拨动开关（彻底消除紫色） 3. 通知栏升级 11 帧高帧率 3D 翻滚+两段落地回弹及新3D状态栏图标 4. 新增 10 条历史记录弹窗 5. 模式更名为「点数」「自定义」并配齐滑块与级联微动效"
+            gh release create v3.2 release-output/QuickDice-v3.2.apk \
+              --title "QuickDice v3.2 (极致瘦身 · 锁屏免打扰 · 视觉居中精修)" \
+              --notes "1. 新图标资源名强制刷新通知栏左侧缓存图标 2. 通知栏骰子在深色方框内绝对视觉居中 3. 通知渠道改 IMPORTANCE_LOW + VISIBILITY_SECRET 默认不打扰锁屏 4. 顶部双圆形按钮图标视觉居中且历史记录改为主题黄 5. 移除 Material 冗余库 + 开启 R8 代码与资源压缩大幅瘦身"
           fi

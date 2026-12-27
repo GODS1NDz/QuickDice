@@ -4,6 +4,7 @@ import android.Manifest
 import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -16,9 +17,11 @@ import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.EditText
@@ -33,7 +36,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -598,7 +600,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showHistorySheet() {
-        val dialog = BottomSheetDialog(this, R.style.Theme_QuickDice_BottomSheet)
+        val dialog = Dialog(this, R.style.Theme_QuickDice_BottomDialog)
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_history, null)
         val tvCount = view.findViewById<TextView>(R.id.tvHistoryCount)
         val btnClear = view.findViewById<TextView>(R.id.btnClearHistory)
@@ -650,6 +652,12 @@ class MainActivity : AppCompatActivity() {
 
         renderList()
         dialog.setContentView(view)
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.window?.apply {
+            decorView.setPadding(0, 0, 0, 0)
+            setGravity(Gravity.BOTTOM)
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
         dialog.show()
     }
 }

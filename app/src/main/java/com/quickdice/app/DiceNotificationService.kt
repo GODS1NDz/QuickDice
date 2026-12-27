@@ -183,8 +183,9 @@ class DiceNotificationService : Service() {
     }
 
     companion object {
-        private const val LEGACY_CHANNEL_ID = "quickdice_pinned_v2"
-        const val CHANNEL_ID = "quickdice_pinned_v3"
+        private const val LEGACY_CHANNEL_V2 = "quickdice_pinned_v2"
+        private const val LEGACY_CHANNEL_V3 = "quickdice_pinned_v3"
+        const val CHANNEL_ID = "quickdice_pinned_v4"
         const val NOTIFICATION_ID = 2026
 
         const val ACTION_START = "com.quickdice.app.ACTION_START"
@@ -233,23 +234,28 @@ class DiceNotificationService : Service() {
 
         fun ensureChannel(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java) ?: return
-            // Clean up legacy v2 channel to force SystemUI to drop stale notification icon cache
-            if (nm.getNotificationChannel(LEGACY_CHANNEL_ID) != null) {
-                nm.deleteNotificationChannel(LEGACY_CHANNEL_ID)
+            // Clean up legacy v2/v3 channels so new lockscreen-hidden default takes effect immediately
+            if (nm.getNotificationChannel(LEGACY_CHANNEL_V2) != null) {
+                nm.deleteNotificationChannel(LEGACY_CHANNEL_V2)
+            }
+            if (nm.getNotificationChannel(LEGACY_CHANNEL_V3) != null) {
+                nm.deleteNotificationChannel(LEGACY_CHANNEL_V3)
             }
             if (nm.getNotificationChannel(CHANNEL_ID) != null) return
 
+            // IMPORTANCE_LOW + VISIBILITY_SECRET keeps it pinned in the unlocked notification shade
+            // while hiding it cleanly from the lock screen by default (including HyperOS/MIUI).
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 context.getString(R.string.notif_channel_name),
-                NotificationManager.IMPORTANCE_DEFAULT
+                NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = context.getString(R.string.notif_channel_desc)
                 setSound(null, null)
                 enableVibration(false)
                 enableLights(false)
                 setShowBadge(false)
-                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                lockscreenVisibility = Notification.VISIBILITY_SECRET
             }
             nm.createNotificationChannel(channel)
         }
@@ -301,9 +307,9 @@ class DiceNotificationService : Service() {
                 .setAutoCancel(false)
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setVisibility(NotificationCompat.VISIBILITY_SECRET)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .setStyle(NotificationCompat.DecoratedCustomViewStyle())
                 .setCustomContentView(collapsed)
