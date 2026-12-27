@@ -12,13 +12,13 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.view.View
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import kotlin.random.Random
 
 class DiceNotificationService : Service() {
-
-    enum class Phase { IDLE, ROLLING, LANDING }
 
     private val handler = Handler(Looper.getMainLooper())
     private var isRolling = false
@@ -44,30 +44,25 @@ class DiceNotificationService : Service() {
             }
 
             ACTION_ROLL -> {
-                val current = DicePrefs.getLastDice(this)
                 if (!isRolling) {
-                    // Immediately call startForeground with rolling state so Android 14+ FGS contract is satisfied instantly
                     triggerRoll()
                 } else {
-                    startForegroundCompat(buildNotification(this, Phase.ROLLING, current))
+                    val cur = DicePrefs.getLastDice(this)
+                    startForegroundCompat(buildIdleNotification(this, cur))
                 }
             }
 
             ACTION_SYNC -> {
-                val current = DicePrefs.getLastDice(this)
                 if (!isRolling) {
-                    val notif = buildNotification(this, Phase.IDLE, current)
+                    val notif = buildIdleNotification(this, DicePrefs.getLastDice(this))
                     startForegroundCompat(notif)
-                    notifyManager(notif)
                 }
             }
 
             else -> {
                 DicePrefs.setPinned(this, true)
-                val current = DicePrefs.getLastDice(this)
-                val notif = buildNotification(this, if (isRolling) Phase.ROLLING else Phase.IDLE, current)
+                val notif = buildIdleNotification(this, DicePrefs.getLastDice(this))
                 startForegroundCompat(notif)
-                notifyManager(notif)
             }
         }
 
@@ -80,38 +75,72 @@ class DiceNotificationService : Service() {
         isRolling = false
     }
 
+    /**
+     * Plays a real frame-by-frame 3D tumbling & bouncing animation directly on the notification ImageView.
+     * Uses 7 decelerating keyframes spaced 145ms -> 205ms (~1.02s total), safely within Android/OEM
+     * NotificationManager rate limits while guaranteeing visible 3D rotation on every Android device.
+     */
     private fun triggerRoll() {
         isRolling = true
         val finalResult = DicePrefs.nextDiceFair()
         broadcastUiSync(finalResult, rolling = true)
 
-        // Frame 0 (0ms): Inflate rolling layout containing ProgressBar + 16-frame 3D tumbling animation (~18 FPS in SystemUI)
-        val rollingNotif = buildNotification(this, Phase.ROLLING, finalResult)
-        startForegroundCompat(rollingNotif)
-        notifyManager(rollingNotif)
+        val totalRollFrames = DicePrefs.ROLL_FRAME_COUNT
+        val startOffset = Random.nextInt(totalRollFrames)
+        // Pick 5 visually distinct 3D tumbling keyframes advancing cleanly through the rotation cycle
+        val spinFrames = IntArray(5) { step ->
+            DicePrefs.diceRollRes((startOffset + step * 2) % totalRollFrames)
+        }
+
+        // Frame 0 (0ms): Toss launch upward (startForeground alone posts the update, avoiding duplicate enqueue)
+        val f0 = buildFrameNotification(this, spinFrames[0], rolling = true, diceValue = finalResult)
+        startForegroundCompat(f0)
         DicePrefs.vibrateToss(this)
 
-        // Synchronized physics bounce haptics matching the mid-air toss & table bounces
-        handler.postDelayed({ DicePrefs.vibrateBounce(this, 0.32f) }, 240L)
-        handler.postDelayed({ DicePrefs.vibrateBounce(this, 0.68f) }, 480L)
-        handler.postDelayed({ DicePrefs.vibrateBounce(this, 0.44f) }, 700L)
-
-        // 880ms: Transition to tilted landing-bounce frame of the actual rolled face (only 2nd notification update!)
+        // Frame 1 (145ms): High mid-air spin 1
         handler.postDelayed({
-            val landNotif = buildNotification(this, Phase.LANDING, finalResult)
-            notifyManager(landNotif)
-            DicePrefs.vibrateBounce(this, 0.56f)
-        }, 880L)
+            notifyManager(buildFrameNotification(this, spinFrames[1], rolling = true, diceValue = finalResult))
+        }, 145L)
 
-        // 1040ms: Snap cleanly to final settled 3D skeuomorphic die + heavy land vibration (3rd and final update!)
+        // Frame 2 (295ms): High mid-air spin 2
+        handler.postDelayed({
+            notifyManager(buildFrameNotification(this, spinFrames[2], rolling = true, diceValue = finalResult))
+            DicePrefs.vibrateBounce(this, 0.30f)
+        }, 295L)
+
+        // Frame 3 (455ms): Descending tumble + first impact bounce
+        handler.postDelayed({
+            notifyManager(buildFrameNotification(this, spinFrames[3], rolling = true, diceValue = finalResult))
+            DicePrefs.vibrateBounce(this, 0.65f)
+        }, 455L)
+
+        // Frame 4 (625ms): Rebound hop spin
+        handler.postDelayed({
+            notifyManager(buildFrameNotification(this, spinFrames[4], rolling = true, diceValue = finalResult))
+            DicePrefs.vibrateBounce(this, 0.42f)
+        }, 625L)
+
+        // Frame 5 (815ms): Landing tilt bounce of the ACTUAL rolled face
+        handler.postDelayed({
+            notifyManager(
+                buildFrameNotification(
+                    this,
+                    DicePrefs.diceLandRes(finalResult),
+                    rolling = true,
+                    diceValue = finalResult
+                )
+            )
+            DicePrefs.vibrateBounce(this, 0.52f)
+        }, 815L)
+
+        // Frame 6 (1020ms): Final settled 3D satin-pearl die + heavy land vibration
         handler.postDelayed({
             DicePrefs.setLastDice(this, finalResult)
-            val settledNotif = buildNotification(this, Phase.IDLE, finalResult)
-            notifyManager(settledNotif)
+            notifyManager(buildIdleNotification(this, finalResult))
             DicePrefs.vibrateLand(this)
             isRolling = false
             broadcastUiSync(finalResult, rolling = false)
-        }, 1040L)
+        }, 1020L)
     }
 
     private fun startForegroundCompat(notification: Notification) {
@@ -169,10 +198,9 @@ class DiceNotificationService : Service() {
             try {
                 ContextCompat.startForegroundService(context, intent)
             } catch (_: Exception) {
-                // Fallback direct notification refresh if FGS start is deferred
                 ensureChannel(context)
                 val nm = context.getSystemService(NotificationManager::class.java)
-                nm?.notify(NOTIFICATION_ID, buildNotification(context, Phase.IDLE, DicePrefs.getLastDice(context)))
+                nm?.notify(NOTIFICATION_ID, buildIdleNotification(context, DicePrefs.getLastDice(context)))
             }
         }
 
@@ -193,7 +221,6 @@ class DiceNotificationService : Service() {
             val nm = context.getSystemService(NotificationManager::class.java) ?: return
             if (nm.getNotificationChannel(CHANNEL_ID) != null) return
 
-            // IMPORTANCE_DEFAULT without sound/vibration prevents Chinese ROMs from hiding it in "Unimportant" drawer
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 context.getString(R.string.notif_channel_name),
@@ -209,7 +236,20 @@ class DiceNotificationService : Service() {
             nm.createNotificationChannel(channel)
         }
 
-        fun buildNotification(context: Context, phase: Phase, diceValue: Int): Notification {
+        fun buildIdleNotification(context: Context, diceValue: Int): Notification =
+            buildFrameNotification(
+                context = context,
+                diceDrawableRes = DicePrefs.diceFaceRes(diceValue),
+                rolling = false,
+                diceValue = diceValue
+            )
+
+        private fun buildFrameNotification(
+            context: Context,
+            diceDrawableRes: Int,
+            rolling: Boolean,
+            diceValue: Int
+        ): Notification {
             val rollIntent = Intent(context, DiceNotificationService::class.java).apply {
                 action = ACTION_ROLL
             }
@@ -230,23 +270,11 @@ class DiceNotificationService : Service() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            val isRolling = (phase == Phase.ROLLING)
-            val collapsedLayout = if (isRolling) {
-                R.layout.notification_dice_rolling
-            } else {
-                R.layout.notification_dice_idle
-            }
-            val expandedLayout = if (isRolling) {
-                R.layout.notification_dice_rolling_big
-            } else {
-                R.layout.notification_dice_idle_big
-            }
+            val collapsed = RemoteViews(context.packageName, R.layout.notification_dice_idle)
+            val expanded = RemoteViews(context.packageName, R.layout.notification_dice_idle_big)
 
-            val collapsed = RemoteViews(context.packageName, collapsedLayout)
-            val expanded = RemoteViews(context.packageName, expandedLayout)
-
-            bindRemoteViews(context, collapsed, phase, diceValue, rollPi, openPi)
-            bindRemoteViews(context, expanded, phase, diceValue, rollPi, openPi)
+            bindRemoteViews(context, collapsed, diceDrawableRes, rolling, diceValue, rollPi, openPi)
+            bindRemoteViews(context, expanded, diceDrawableRes, rolling, diceValue, rollPi, openPi)
 
             return NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_dice)
@@ -268,52 +296,35 @@ class DiceNotificationService : Service() {
         private fun bindRemoteViews(
             context: Context,
             rv: RemoteViews,
-            phase: Phase,
+            diceDrawableRes: Int,
+            rolling: Boolean,
             diceValue: Int,
             rollPi: PendingIntent,
             openPi: PendingIntent
         ) {
-            val mode = DicePrefs.getMode(context)
+            rv.setImageViewResource(R.id.ivNotifDice, diceDrawableRes)
 
-            when (phase) {
-                Phase.ROLLING -> {
-                    rv.setTextViewText(R.id.tvNotifBadge, "掷骰中")
-                    rv.setTextViewText(R.id.tvNotifTitle, "骰子翻滚中…")
-                    rv.setTextViewText(R.id.tvNotifSubtitle, "正在空中旋转落定")
-                }
-
-                Phase.LANDING -> {
-                    rv.setImageViewResource(R.id.ivNotifDice, DicePrefs.diceLandRes(diceValue))
-                    rv.setTextViewText(R.id.tvNotifBadge, "$diceValue 点")
-                    rv.setTextViewText(R.id.tvNotifTitle, "$diceValue 点")
-                    rv.setTextViewText(R.id.tvNotifSubtitle, "回弹落定中…")
-                }
-
-                Phase.IDLE -> {
-                    rv.setImageViewResource(R.id.ivNotifDice, DicePrefs.diceFaceRes(diceValue))
-                    if (mode == DiceMode.NUMBER) {
-                        rv.setTextViewText(R.id.tvNotifBadge, "纯数字")
-                        rv.setTextViewText(R.id.tvNotifTitle, "$diceValue 点")
-                        rv.setTextViewText(R.id.tvNotifSubtitle, "点击骰子再掷一次")
+            if (rolling) {
+                rv.setTextViewText(R.id.tvNotifNumber, "···")
+                rv.setViewVisibility(R.id.tvNotifContent, View.GONE)
+            } else {
+                val mode = DicePrefs.getMode(context)
+                rv.setTextViewText(R.id.tvNotifNumber, "$diceValue 点")
+                if (mode == DiceMode.CONTENT) {
+                    val slot = DicePrefs.getSlotText(context, diceValue).trim()
+                    if (slot.isNotEmpty()) {
+                        rv.setTextViewText(R.id.tvNotifContent, slot)
+                        rv.setViewVisibility(R.id.tvNotifContent, View.VISIBLE)
                     } else {
-                        val slot = DicePrefs.getSlotText(context, diceValue).trim()
-                        rv.setTextViewText(R.id.tvNotifBadge, "$diceValue 点")
-                        if (slot.isNotEmpty()) {
-                            rv.setTextViewText(R.id.tvNotifTitle, slot)
-                            rv.setTextViewText(R.id.tvNotifSubtitle, "数字+内容 · 点击骰子再掷")
-                        } else {
-                            rv.setTextViewText(R.id.tvNotifTitle, "$diceValue 点")
-                            rv.setTextViewText(R.id.tvNotifSubtitle, "点「设置」填写 $diceValue 点内容")
-                        }
+                        rv.setViewVisibility(R.id.tvNotifContent, View.GONE)
                     }
+                } else {
+                    rv.setViewVisibility(R.id.tvNotifContent, View.GONE)
                 }
             }
 
-            // Clicking the dice well, text area, or roll button triggers roll WITHOUT collapsing notification shade
             rv.setOnClickPendingIntent(R.id.notifRoot, rollPi)
             rv.setOnClickPendingIntent(R.id.notifDiceWell, rollPi)
-            rv.setOnClickPendingIntent(R.id.btnNotifRoll, rollPi)
-            // Clicking Settings opens the App to switch mode or edit 1-6 labels
             rv.setOnClickPendingIntent(R.id.btnNotifEdit, openPi)
         }
     }

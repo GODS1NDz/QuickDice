@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">摇骰子</string>
-    <string name="app_subtitle">拟物桌面骰盘 · 通知栏常驻即掷</string>
     <string name="notif_channel_name">常驻通知栏骰子</string>
-    <string name="notif_channel_desc">在通知栏固定一颗 3D 拟物骰子，点击即可触发滚动</string>
+    <string name="notif_channel_desc">在通知栏固定一颗 3D 骰子，点击即可触发翻滚动画</string>
     <string name="pin_title">固定在通知栏</string>
-    <string name="pin_desc_on">已常驻 · 下拉通知栏点击骰子即可滚动</string>
-    <string name="pin_desc_off">未开启 · 打开后将固定在通知栏随时可掷</string>
     <string name="mode_number">纯数字</string>
     <string name="mode_content">数字 + 内容</string>
     <string name="slots_title">1–6 点对应内容</string>
-    <string name="slots_sync_badge">自动同步通知栏</string>
-    <string name="btn_fill_sample">填入示例</string>
+    <string name="btn_fill_sample">示例</string>
     <string name="btn_clear_all">清空</string>
-    <string name="btn_roll_tray">轻触骰盘投掷</string>
-    <string name="haptic_label">震动</string>
 </resources>

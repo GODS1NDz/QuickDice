@@ -1,52 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Warm Linen / Desk Skeuomorphic Light Palette -->
-    <color name="bg_page_top">#EFE8DB</color>
-    <color name="bg_page_bottom">#DFD5C3</color>
-    <color name="status_bar_bg">#EFE8DB</color>
+    <!-- Unified Matte Obsidian Dark Luxury Palette (NOT pure black, ZERO clutter) -->
+    <color name="obsidian_bg_top">#19191C</color>
+    <color name="obsidian_bg_bottom">#151518</color>
+    <color name="obsidian_surface_top">#242429</color>
+    <color name="obsidian_surface_bottom">#1D1D21</color>
+    <color name="obsidian_surface_pressed">#18181B</color>
+    <color name="obsidian_recessed">#121215</color>
+    <color name="obsidian_divider">#2A2A30</color>
 
-    <color name="card_top">#FBF7F0</color>
-    <color name="card_bottom">#EFE7D7</color>
-    <color name="card_border">#CBBDA6</color>
-    <color name="card_highlight">#E6FFFFFF</color>
-    <color name="card_shadow">#263B2818</color>
+    <!-- Text Hierarchy -->
+    <color name="text_primary">#EFEFF3</color>
+    <color name="text_secondary">#8C8C96</color>
+    <color name="text_hint">#575760</color>
 
-    <color name="groove_fill">#DFD5C4</color>
-    <color name="groove_border">#B8A890</color>
-    <color name="groove_inner_shadow">#262B1D12</color>
-    <color name="groove_highlight">#CCFFFFFF</color>
+    <!-- Restrained Luxury Amber-Yellow Accent (Used Sparingly) -->
+    <color name="accent_yellow">#E8C148</color>
+    <color name="accent_yellow_soft">#26E8C148</color>
+    <color name="accent_yellow_dim">#B89530</color>
 
-    <color name="tab_selected_top">#FFFDF9</color>
-    <color name="tab_selected_bottom">#EDE4D3</color>
-    <color name="tab_selected_border">#C7B89E</color>
-
-    <color name="btn_ivory_top">#FFFDF8</color>
-    <color name="btn_ivory_bottom">#E8DEC9</color>
-    <color name="btn_ivory_pressed">#DDD1B9</color>
-    <color name="btn_ivory_border">#BFAF95</color>
-
-    <color name="btn_red_top">#EC614D</color>
-    <color name="btn_red_mid">#D64330</color>
-    <color name="btn_red_bottom">#B22D1D</color>
-    <color name="btn_red_pressed">#A3281A</color>
-    <color name="btn_red_border">#8C2216</color>
-
-    <color name="text_primary">#2A2018</color>
-    <color name="text_secondary">#6E5E4F</color>
-    <color name="text_hint">#9A8B7A</color>
-    <color name="text_shadow_light">#CCFFFFFF</color>
-    <color name="accent_vermilion">#D13F2D</color>
-    <color name="accent_brass">#B68A4C</color>
-    <color name="divider">#D5C8B2</color>
-
-    <!-- Notification Adaptive Colors (Light Shade) -->
-    <color name="notif_text_primary">#241B14</color>
-    <color name="notif_text_secondary">#6A5B4D</color>
-    <color name="notif_badge_bg">#22B68A4C</color>
-    <color name="notif_badge_border">#55B68A4C</color>
-    <color name="notif_badge_text">#8E5F24</color>
-    <color name="notif_edit_top">#FAF5EB</color>
-    <color name="notif_edit_bottom">#E6DBC7</color>
-    <color name="notif_edit_border">#C4B49A</color>
-    <color name="notif_edit_text">#4D3D2F</color>
+    <!-- Notification Adaptive Text (Light Notification Shade) -->
+    <color name="notif_text_primary">#1C1C20</color>
+    <color name="notif_text_accent">#B88A14</color>
+    <color name="notif_icon_tint">#666670</color>
 </resources>

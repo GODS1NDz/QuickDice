@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Technics-inspired soft dark sculpted pill: pure shadow & top ambient sheen, ZERO stroke! -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Wide soft bottom-right shadow -->
+    <item android:left="1dp" android:top="5dp" android:right="0dp" android:bottom="0dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#42000000" />
+            <corners android:radius="28dp" />
+        </shape>
+    </item>
+    <!-- Tighter deep ambient drop shadow -->
+    <item android:left="1dp" android:top="3dp" android:right="1dp" android:bottom="2dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#5E000000" />
+            <corners android:radius="26dp" />
+        </shape>
+    </item>
+    <!-- Whisper-soft top-left light halo (dark neumorphism, NO crisp border) -->
+    <item android:left="0dp" android:top="0dp" android:right="2dp" android:bottom="5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#10FFFFFF" />
+            <corners android:radius="26dp" />
+        </shape>
+    </item>
+    <!-- Main sculpted matte obsidian pill body -->
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#242428"
+                android:endColor="#1B1B1F" />
+            <corners android:radius="25dp" />
+        </shape>
+    </item>
+</layer-list>

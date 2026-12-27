@@ -33,23 +33,23 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p release-output
-          cp app/build/outputs/apk/release/app-release.apk release-output/QuickDice-v2.0.apk
+          cp app/build/outputs/apk/release/app-release.apk release-output/QuickDice-v3.0.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: QuickDice-v2.0-APK
-          path: release-output/QuickDice-v2.0.apk
+          name: QuickDice-v3.0-APK
+          path: release-output/QuickDice-v3.0.apk
           retention-days: 30
 
       - name: Publish Direct Download Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v2.0 >/dev/null 2>&1; then
-            gh release upload v2.0 release-output/QuickDice-v2.0.apk --clobber
+          if gh release view v3.0 >/dev/null 2>&1; then
+            gh release upload v3.0 release-output/QuickDice-v3.0.apk --clobber
           else
-            gh release create v2.0 release-output/QuickDice-v2.0.apk \
-              --title "QuickDice v2.0 (拟物通知栏3D骰子)" \
-              --notes "常驻通知栏 3D 翻滚弹跳骰子 · 拟物胡桃木墨绿绒布 UI · 纯数字 / 数字+6栏内容 双模式"
+            gh release create v3.0 release-output/QuickDice-v3.0.apk \
+              --title "QuickDice v3.0 (高级黑暗系拟物 · 通知栏真3D转动)" \
+              --notes "统一高级黑无描边UI + 克制暖黄点缀 · 1点经典红芯居中图标 · 修复骰子半透明 · 进入App自动掷骰 · 极简通知栏真3D逐帧翻滚动画"
           fi

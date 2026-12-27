@@ -90,6 +90,23 @@ object DicePrefs {
 
     fun nextDiceFair(): Int = random.nextInt(6) + 1
 
+    const val ROLL_FRAME_COUNT = 12
+
+    fun diceRollRes(index: Int): Int = when (index.mod(ROLL_FRAME_COUNT)) {
+        0 -> R.drawable.dice_roll_01
+        1 -> R.drawable.dice_roll_02
+        2 -> R.drawable.dice_roll_03
+        3 -> R.drawable.dice_roll_04
+        4 -> R.drawable.dice_roll_05
+        5 -> R.drawable.dice_roll_06
+        6 -> R.drawable.dice_roll_07
+        7 -> R.drawable.dice_roll_08
+        8 -> R.drawable.dice_roll_09
+        9 -> R.drawable.dice_roll_10
+        10 -> R.drawable.dice_roll_11
+        else -> R.drawable.dice_roll_12
+    }
+
     fun diceFaceRes(value: Int): Int = when (value) {
         1 -> R.drawable.dice_face_1
         2 -> R.drawable.dice_face_2

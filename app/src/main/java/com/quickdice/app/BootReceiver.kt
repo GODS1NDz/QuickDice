@@ -19,9 +19,8 @@ class BootReceiver : BroadcastReceiver() {
                 val nm = context.getSystemService(NotificationManager::class.java)
                 nm?.notify(
                     DiceNotificationService.NOTIFICATION_ID,
-                    DiceNotificationService.buildNotification(
+                    DiceNotificationService.buildIdleNotification(
                         context,
-                        DiceNotificationService.Phase.IDLE,
                         DicePrefs.getLastDice(context)
                     )
                 )

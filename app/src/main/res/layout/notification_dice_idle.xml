@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Ultra-clean minimal notification: ONLY [3D Dice] [Result] [Settings Icon], ZERO bottom hint, ZERO strokes -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/notifRoot"
     android:layout_width="match_parent"
@@ -7,100 +8,60 @@
     android:orientation="horizontal"
     android:paddingVertical="2dp">
 
-    <!-- Recessed Walnut & Felt Dice Well (Tap directly to roll) -->
     <FrameLayout
         android:id="@+id/notifDiceWell"
         android:layout_width="50dp"
         android:layout_height="50dp"
-        android:background="@drawable/bg_notif_felt_well"
-        android:padding="3dp">
+        android:background="@drawable/bg_notif_dice_pad"
+        android:padding="2dp">
 
         <ImageView
             android:id="@+id/ivNotifDice"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
             android:layout_gravity="center"
             android:contentDescription="@string/app_name"
             android:scaleType="fitCenter"
             android:src="@drawable/dice_face_6" />
     </FrameLayout>
 
-    <!-- Center Result Readout -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="14dp"
         android:layout_marginEnd="8dp"
         android:layout_weight="1"
-        android:orientation="vertical">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/tvNotifBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:background="@drawable/bg_notif_badge"
-                android:paddingHorizontal="6dp"
-                android:paddingVertical="1.5dp"
-                android:text="6 点"
-                android:textColor="@color/notif_badge_text"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvNotifTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="6 点"
-                android:textColor="@color/notif_text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/tvNotifSubtitle"
-            android:layout_width="match_parent"
+            android:id="@+id/tvNotifNumber"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:text="6 点"
+            android:textColor="@color/notif_text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvNotifContent"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="点击骰子再掷一次"
-            android:textColor="@color/notif_text_secondary"
-            android:textSize="11.5sp" />
+            android:textColor="@color/notif_text_accent"
+            android:textSize="15.5sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
     </LinearLayout>
 
-    <!-- Tactile Roll & Settings Buttons -->
-    <TextView
-        android:id="@+id/btnNotifRoll"
-        android:layout_width="wrap_content"
-        android:layout_height="32dp"
-        android:background="@drawable/bg_notif_btn_roll"
-        android:gravity="center"
-        android:paddingHorizontal="12dp"
-        android:text="掷骰"
-        android:textColor="#FFFDF8"
-        android:textSize="12.5sp"
-        android:textStyle="bold" />
-
-    <TextView
+    <ImageView
         android:id="@+id/btnNotifEdit"
-        android:layout_width="wrap_content"
-        android:layout_height="32dp"
-        android:layout_marginStart="6dp"
-        android:background="@drawable/bg_notif_btn_edit"
-        android:gravity="center"
-        android:paddingHorizontal="9dp"
-        android:text="设置"
-        android:textColor="@color/notif_edit_text"
-        android:textSize="12sp"
-        android:textStyle="bold" />
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:contentDescription="设置"
+        android:padding="8dp"
+        android:src="@drawable/ic_settings_minimal" />
 </LinearLayout>

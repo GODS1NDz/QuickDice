@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Expanded minimal notification: larger 68dp 3D Dice + Clean Result + Minimal Gear Icon, ZERO bottom hint -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/notifRoot"
     android:layout_width="match_parent"
@@ -7,97 +8,58 @@
     android:orientation="horizontal"
     android:paddingVertical="4dp">
 
-    <!-- Generous 76dp Walnut & Emerald Felt Tabletop Dice Well -->
     <FrameLayout
         android:id="@+id/notifDiceWell"
-        android:layout_width="76dp"
-        android:layout_height="76dp"
-        android:background="@drawable/bg_notif_felt_well"
-        android:padding="4dp">
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:background="@drawable/bg_notif_dice_pad"
+        android:padding="3dp">
 
         <ImageView
             android:id="@+id/ivNotifDice"
-            android:layout_width="68dp"
-            android:layout_height="68dp"
+            android:layout_width="66dp"
+            android:layout_height="66dp"
             android:layout_gravity="center"
             android:contentDescription="@string/app_name"
             android:scaleType="fitCenter"
             android:src="@drawable/dice_face_6" />
     </FrameLayout>
 
-    <!-- Center Embossed Result & Content -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="16dp"
         android:layout_marginEnd="10dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
         <TextView
-            android:id="@+id/tvNotifBadge"
+            android:id="@+id/tvNotifNumber"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_notif_badge"
-            android:paddingHorizontal="7dp"
-            android:paddingVertical="2dp"
-            android:text="6 点"
-            android:textColor="@color/notif_badge_text"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvNotifTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:ellipsize="end"
-            android:maxLines="2"
             android:text="6 点"
             android:textColor="@color/notif_text_primary"
-            android:textSize="17sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvNotifSubtitle"
+            android:id="@+id/tvNotifContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
+            android:layout_marginTop="2dp"
             android:ellipsize="end"
-            android:maxLines="1"
-            android:text="点击骰子再掷一次"
-            android:textColor="@color/notif_text_secondary"
-            android:textSize="11.5sp" />
+            android:maxLines="2"
+            android:textColor="@color/notif_text_accent"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
     </LinearLayout>
 
-    <!-- Stacked Tactile Physical Controls -->
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/btnNotifRoll"
-            android:layout_width="64dp"
-            android:layout_height="34dp"
-            android:background="@drawable/bg_notif_btn_roll"
-            android:gravity="center"
-            android:text="掷一次"
-            android:textColor="#FFFDF8"
-            android:textSize="12.5sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/btnNotifEdit"
-            android:layout_width="64dp"
-            android:layout_height="30dp"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_notif_btn_edit"
-            android:gravity="center"
-            android:text="编辑"
-            android:textColor="@color/notif_edit_text"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+    <ImageView
+        android:id="@+id/btnNotifEdit"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:contentDescription="设置"
+        android:padding="9dp"
+        android:src="@drawable/ic_settings_minimal" />
 </LinearLayout>
