@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,11 +33,23 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p release-output
-          cp app/build/outputs/apk/release/app-release.apk release-output/QuickDice-v1.0.apk
+          cp app/build/outputs/apk/release/app-release.apk release-output/QuickDice-v2.0.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: QuickDice-v1.0-APK
-          path: release-output/QuickDice-v1.0.apk
+          name: QuickDice-v2.0-APK
+          path: release-output/QuickDice-v2.0.apk
           retention-days: 30
+
+      - name: Publish Direct Download Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v2.0 >/dev/null 2>&1; then
+            gh release upload v2.0 release-output/QuickDice-v2.0.apk --clobber
+          else
+            gh release create v2.0 release-output/QuickDice-v2.0.apk \
+              --title "QuickDice v2.0 (拟物通知栏3D骰子)" \
+              --notes "常驻通知栏 3D 翻滚弹跳骰子 · 拟物胡桃木墨绿绒布 UI · 纯数字 / 数字+6栏内容 双模式"
+          fi

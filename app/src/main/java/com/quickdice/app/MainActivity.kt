@@ -1,65 +1,126 @@
 package com.quickdice.app
 
-import android.app.StatusBarManager
-import android.content.ComponentName
-import android.graphics.drawable.Icon
+import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
-import android.view.animation.OvershootInterpolator
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.button.MaterialButtonToggleGroup
-import com.google.android.material.chip.Chip
-import com.google.android.material.materialswitch.MaterialSwitch
-import com.google.android.material.textfield.TextInputEditText
+import androidx.appcompat.widget.SwitchCompat
+import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var diceCanvas: DiceCanvasView
-    private lateinit var tvStageResult: TextView
-    private lateinit var tvStageHint: TextView
-    private lateinit var btnAddTile: MaterialButton
-    private lateinit var modeToggleGroup: MaterialButtonToggleGroup
-    private lateinit var poolEditorContainer: LinearLayout
-    private lateinit var etPoolOptions: TextInputEditText
-    private lateinit var btnSavePool: MaterialButton
-    private lateinit var switchHaptic: MaterialSwitch
-    private lateinit var switchAnim: MaterialSwitch
-    private lateinit var tvHistory: TextView
+    private lateinit var btnHapticToggle: TextView
+    private lateinit var viewLedStatus: View
+    private lateinit var tvPinStatusDesc: TextView
+    private lateinit var switchPinNotif: SwitchCompat
+
+    private lateinit var feltTray: FrameLayout
+    private lateinit var dice3dView: SkeuomorphicDiceView
+    private lateinit var tvTrayResult: TextView
+    private lateinit var tvTraySub: TextView
+    private lateinit var btnRollBig: TextView
+
+    private lateinit var tabModeNumber: TextView
+    private lateinit var tabModeContent: TextView
+    private lateinit var slotsCard: LinearLayout
+    private lateinit var btnFillSample: TextView
+    private lateinit var btnClearSlots: TextView
+    private lateinit var slotInputs: List<EditText>
 
     private val handler = Handler(Looper.getMainLooper())
-    private var isRolling = false
+    private var suppressSwitchEvent = false
+    private var suppressSlotWatchers = false
+
+    private val pendingSyncRunnable = Runnable {
+        DiceNotificationService.syncIfPinned(this)
+        updateTrayReadout()
+    }
+
+    private val notifPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                enablePinnedNotification()
+            } else {
+                suppressSwitchEvent = true
+                switchPinNotif.isChecked = false
+                suppressSwitchEvent = false
+                DicePrefs.setPinned(this, false)
+                updatePinUi(false)
+                Toast.makeText(this, "需要通知权限才能将骰子固定在通知栏", Toast.LENGTH_LONG).show()
+            }
+        }
+
+    private val serviceUpdateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != DiceNotificationService.BROADCAST_DICE_UPDATED) return
+            val value = intent.getIntExtra(DiceNotificationService.EXTRA_DICE_VALUE, DicePrefs.getLastDice(this@MainActivity))
+            val rolling = intent.getBooleanExtra(DiceNotificationService.EXTRA_IS_ROLLING, false)
+            if (rolling) {
+                if (!dice3dView.isRolling) {
+                    tvTrayResult.text = "骰子翻滚中…"
+                    tvTraySub.text = "正在空中旋转落定"
+                    dice3dView.rollTo(targetValue = value, onLand = {
+                        updateTrayReadout()
+                    })
+                }
+            } else {
+                dice3dView.diceValue = value
+                updateTrayReadout()
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        diceCanvas = findViewById(R.id.diceCanvas)
-        tvStageResult = findViewById(R.id.tvStageResult)
-        tvStageHint = findViewById(R.id.tvStageHint)
-        btnAddTile = findViewById(R.id.btnAddTile)
-        modeToggleGroup = findViewById(R.id.modeToggleGroup)
-        poolEditorContainer = findViewById(R.id.poolEditorContainer)
-        etPoolOptions = findViewById(R.id.etPoolOptions)
-        btnSavePool = findViewById(R.id.btnSavePool)
-        switchHaptic = findViewById(R.id.switchHaptic)
-        switchAnim = findViewById(R.id.switchAnim)
-        tvHistory = findViewById(R.id.tvHistory)
-
+        bindViews()
         setupListeners()
         syncUiFromPrefs()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ContextCompat.registerReceiver(
+            this,
+            serviceUpdateReceiver,
+            IntentFilter(DiceNotificationService.BROADCAST_DICE_UPDATED),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
     }
 
     override fun onResume() {
         super.onResume()
         syncUiFromPrefs()
+        // If user enabled pinning and permission is granted, ensure pinned notification is live
+        if (DicePrefs.isPinned(this) && hasNotificationPermission()) {
+            DiceNotificationService.syncIfPinned(this)
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        try {
+            unregisterReceiver(serviceUpdateReceiver)
+        } catch (_: IllegalArgumentException) {
+            // Already unregistered
+        }
     }
 
     override fun onDestroy() {
@@ -67,230 +128,227 @@ class MainActivity : AppCompatActivity() {
         handler.removeCallbacksAndMessages(null)
     }
 
-    private fun setupListeners() {
-        diceCanvas.setOnClickListener {
-            rollInApp()
-        }
+    private fun bindViews() {
+        btnHapticToggle = findViewById(R.id.btnHapticToggle)
+        viewLedStatus = findViewById(R.id.viewLedStatus)
+        tvPinStatusDesc = findViewById(R.id.tvPinStatusDesc)
+        switchPinNotif = findViewById(R.id.switchPinNotif)
 
-        btnAddTile.setOnClickListener {
-            requestAddQuickTile()
-        }
+        feltTray = findViewById(R.id.feltTray)
+        dice3dView = findViewById(R.id.dice3dView)
+        tvTrayResult = findViewById(R.id.tvTrayResult)
+        tvTraySub = findViewById(R.id.tvTraySub)
+        btnRollBig = findViewById(R.id.btnRollBig)
 
-        modeToggleGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            val newMode = when (checkedId) {
-                R.id.btnModeCoin -> DecisionMode.COIN
-                R.id.btnModePool -> DecisionMode.POOL
-                else -> DecisionMode.DICE
-            }
-            if (DicePrefs.getMode(this) != newMode) {
-                DicePrefs.setMode(this, newMode)
-            }
-            updateStageDisplay()
-            poolEditorContainer.visibility =
-                if (newMode == DecisionMode.POOL) View.VISIBLE else View.GONE
-        }
+        tabModeNumber = findViewById(R.id.tabModeNumber)
+        tabModeContent = findViewById(R.id.tabModeContent)
+        slotsCard = findViewById(R.id.slotsCard)
+        btnFillSample = findViewById(R.id.btnFillSample)
+        btnClearSlots = findViewById(R.id.btnClearSlots)
 
-        findViewById<Chip>(R.id.chipPresetFood).setOnClickListener {
-            etPoolOptions.setText("火锅, 烤肉, 麻辣烫, 日料, 轻食, 汉堡, 螺蛳粉")
-            savePoolOptions()
-        }
-
-        findViewById<Chip>(R.id.chipPresetWeekend).setOnClickListener {
-            etPoolOptions.setText("在家躺平, 看电影, 逛公园, 咖啡馆发呆, 整理房间, 约朋友吃饭")
-            savePoolOptions()
-        }
-
-        findViewById<Chip>(R.id.chipPresetBuy).setOnClickListener {
-            etPoolOptions.setText("立刻买！, 再等三天, 看看平替, 算了省钱")
-            savePoolOptions()
-        }
-
-        btnSavePool.setOnClickListener {
-            savePoolOptions()
-        }
-
-        switchHaptic.setOnCheckedChangeListener { _, isChecked ->
-            DicePrefs.setHapticEnabled(this, isChecked)
-            if (isChecked) DicePrefs.vibrateTick(this)
-        }
-
-        switchAnim.setOnCheckedChangeListener { _, isChecked ->
-            DicePrefs.setAnimEnabled(this, isChecked)
-        }
+        slotInputs = listOf(
+            findViewById(R.id.etSlot1),
+            findViewById(R.id.etSlot2),
+            findViewById(R.id.etSlot3),
+            findViewById(R.id.etSlot4),
+            findViewById(R.id.etSlot5),
+            findViewById(R.id.etSlot6)
+        )
     }
 
-    private fun savePoolOptions() {
-        val text = etPoolOptions.text?.toString().orEmpty()
-        DicePrefs.setPoolRaw(this, text)
-        Toast.makeText(this, "已同步到顶部下拉栏", Toast.LENGTH_SHORT).show()
-        updateStageDisplay()
+    private fun setupListeners() {
+        btnHapticToggle.setOnClickListener {
+            val next = !DicePrefs.isHapticEnabled(this)
+            DicePrefs.setHapticEnabled(this, next)
+            updateHapticButton()
+            if (next) DicePrefs.vibrateToss(this)
+        }
+
+        switchPinNotif.setOnCheckedChangeListener { _, isChecked ->
+            if (suppressSwitchEvent) return@setOnCheckedChangeListener
+            if (isChecked) {
+                requestPinWithPermissionCheck()
+            } else {
+                DiceNotificationService.stopPinned(this)
+                updatePinUi(false)
+                Toast.makeText(this, "已取消通知栏固定", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        val rollClick = View.OnClickListener { rollInApp() }
+        feltTray.setOnClickListener(rollClick)
+        btnRollBig.setOnClickListener(rollClick)
+
+        tabModeNumber.setOnClickListener {
+            selectMode(DiceMode.NUMBER)
+        }
+        tabModeContent.setOnClickListener {
+            selectMode(DiceMode.CONTENT)
+        }
+
+        btnFillSample.setOnClickListener {
+            DicePrefs.setAllSlots(this, DicePrefs.SAMPLE_SLOTS)
+            loadSlotInputs()
+            DiceNotificationService.syncIfPinned(this)
+            updateTrayReadout()
+            Toast.makeText(this, "已填入示例并同步到通知栏", Toast.LENGTH_SHORT).show()
+        }
+
+        btnClearSlots.setOnClickListener {
+            DicePrefs.setAllSlots(this, List(6) { "" })
+            loadSlotInputs()
+            DiceNotificationService.syncIfPinned(this)
+            updateTrayReadout()
+            Toast.makeText(this, "已清空 6 个栏位", Toast.LENGTH_SHORT).show()
+        }
+
+        slotInputs.forEachIndexed { index, editText ->
+            val face = index + 1
+            editText.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: Editable?) {
+                    if (suppressSlotWatchers) return
+                    DicePrefs.setSlotText(this@MainActivity, face, s?.toString().orEmpty())
+                    handler.removeCallbacks(pendingSyncRunnable)
+                    handler.postDelayed(pendingSyncRunnable, 220L)
+                }
+            })
+        }
     }
 
     private fun syncUiFromPrefs() {
-        val mode = DicePrefs.getMode(this)
-        val targetBtnId = when (mode) {
-            DecisionMode.DICE -> R.id.btnModeDice
-            DecisionMode.COIN -> R.id.btnModeCoin
-            DecisionMode.POOL -> R.id.btnModePool
-        }
-        if (modeToggleGroup.checkedButtonId != targetBtnId) {
-            modeToggleGroup.check(targetBtnId)
-        }
-        poolEditorContainer.visibility =
-            if (mode == DecisionMode.POOL) View.VISIBLE else View.GONE
+        updateHapticButton()
 
-        if (etPoolOptions.text.isNullOrEmpty()) {
-            etPoolOptions.setText(DicePrefs.getPoolRaw(this))
+        val pinned = DicePrefs.isPinned(this) && hasNotificationPermission()
+        suppressSwitchEvent = true
+        switchPinNotif.isChecked = pinned
+        suppressSwitchEvent = false
+        updatePinUi(pinned)
+
+        updateModeUi(DicePrefs.getMode(this))
+        loadSlotInputs()
+
+        if (!dice3dView.isRolling) {
+            dice3dView.diceValue = DicePrefs.getLastDice(this)
         }
-
-        switchHaptic.isChecked = DicePrefs.isHapticEnabled(this)
-        switchAnim.isChecked = DicePrefs.isAnimEnabled(this)
-
-        updateStageDisplay()
-        updateHistoryDisplay()
+        updateTrayReadout()
     }
 
-    private fun updateStageDisplay() {
-        val mode = DicePrefs.getMode(this)
-        diceCanvas.mode = mode
-        when (mode) {
-            DecisionMode.DICE -> {
-                val last = DicePrefs.getLastDice(this)
-                diceCanvas.diceValue = last
-                tvStageResult.text = "$last 点"
-                tvStageHint.text = "轻触骰子即可重摇"
-            }
-            DecisionMode.COIN -> {
-                val isYes = DicePrefs.getLastCoinYes(this)
-                diceCanvas.coinYes = isYes
-                tvStageResult.text = if (isYes) "冲！去做" else "算了吧"
-                tvStageHint.text = "轻触硬币再抛一次"
-            }
-            DecisionMode.POOL -> {
-                val last = DicePrefs.getLastPoolResult(this).ifEmpty { "点击抽签" }
-                diceCanvas.poolLabel = last
-                tvStageResult.text = last
-                tvStageHint.text = "轻触卡片随机抽取"
-            }
+    private fun requestPinWithPermissionCheck() {
+        if (hasNotificationPermission()) {
+            enablePinnedNotification()
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
-    private fun updateHistoryDisplay() {
-        val history = DicePrefs.getHistory(this)
-        if (history.isEmpty()) {
-            tvHistory.text = getString(R.string.history_empty)
+    private fun enablePinnedNotification() {
+        DiceNotificationService.startPinned(this)
+        suppressSwitchEvent = true
+        switchPinNotif.isChecked = true
+        suppressSwitchEvent = false
+        updatePinUi(true)
+        DicePrefs.vibrateToss(this)
+        Toast.makeText(this, "已固定到通知栏！下拉点击骰子即可投掷", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun hasNotificationPermission(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+        return ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun selectMode(mode: DiceMode) {
+        if (DicePrefs.getMode(this) == mode) return
+        DicePrefs.setMode(this, mode)
+        DicePrefs.vibrateToss(this)
+        updateModeUi(mode)
+        updateTrayReadout()
+        DiceNotificationService.syncIfPinned(this)
+    }
+
+    private fun updateModeUi(mode: DiceMode) {
+        val primaryColor = ContextCompat.getColor(this, R.color.text_primary)
+        val secondaryColor = ContextCompat.getColor(this, R.color.text_secondary)
+
+        if (mode == DiceMode.NUMBER) {
+            tabModeNumber.setBackgroundResource(R.drawable.bg_mode_tab_selected)
+            tabModeNumber.setTextColor(primaryColor)
+            tabModeContent.background = null
+            tabModeContent.setTextColor(secondaryColor)
+            slotsCard.visibility = View.GONE
         } else {
-            tvHistory.text = history.joinToString("   ·   ")
+            tabModeContent.setBackgroundResource(R.drawable.bg_mode_tab_selected)
+            tabModeContent.setTextColor(primaryColor)
+            tabModeNumber.background = null
+            tabModeNumber.setTextColor(secondaryColor)
+            slotsCard.visibility = View.VISIBLE
+        }
+    }
+
+    private fun loadSlotInputs() {
+        suppressSlotWatchers = true
+        val values = DicePrefs.getAllSlots(this)
+        slotInputs.forEachIndexed { idx, editText ->
+            val target = values[idx]
+            if (editText.text?.toString() != target) {
+                editText.setText(target)
+                editText.setSelection(target.length)
+            }
+        }
+        suppressSlotWatchers = false
+    }
+
+    private fun updatePinUi(pinned: Boolean) {
+        viewLedStatus.setBackgroundResource(if (pinned) R.drawable.bg_led_on else R.drawable.bg_led_off)
+        tvPinStatusDesc.text = getString(if (pinned) R.string.pin_desc_on else R.string.pin_desc_off)
+    }
+
+    private fun updateHapticButton() {
+        val enabled = DicePrefs.isHapticEnabled(this)
+        btnHapticToggle.text = if (enabled) "震动：开" else "震动：关"
+    }
+
+    private fun updateTrayReadout() {
+        val face = DicePrefs.getLastDice(this)
+        val mode = DicePrefs.getMode(this)
+        if (mode == DiceMode.NUMBER) {
+            tvTrayResult.text = "$face 点"
+            tvTraySub.text = "纯数字模式 · 通知栏同步显示"
+        } else {
+            val content = DicePrefs.getSlotText(this, face).trim()
+            if (content.isNotEmpty()) {
+                tvTrayResult.text = "$face 点 · $content"
+                tvTraySub.text = "数字 + 内容模式 · 通知栏同步显示"
+            } else {
+                tvTrayResult.text = "$face 点"
+                tvTraySub.text = "可在下方第 $face 栏填写对应内容"
+            }
         }
     }
 
     private fun rollInApp() {
-        if (isRolling) return
-        val mode = DicePrefs.getMode(this)
+        if (dice3dView.isRolling) return
+        val result = DicePrefs.nextDiceFair()
+        DicePrefs.vibrateToss(this)
 
-        if (!DicePrefs.isAnimEnabled(this)) {
-            applyFinalInAppResult(mode)
-            return
-        }
+        tvTrayResult.text = "骰子翻滚中…"
+        tvTraySub.text = "正在空中旋转落定"
 
-        isRolling = true
-        val frameDelays = longArrayOf(0L, 55L, 120L, 200L, 300L, 420L)
-        var lastPreview = diceCanvas.diceValue
-
-        // Subtle tactile tumble animation
-        diceCanvas.animate()
-            .scaleX(0.90f)
-            .scaleY(0.90f)
-            .rotationBy(360f)
-            .setDuration(420L)
-            .start()
-
-        frameDelays.forEachIndexed { index, delayMs ->
-            handler.postDelayed({
-                if (index < frameDelays.lastIndex) {
-                    DicePrefs.vibrateTick(this)
-                    when (mode) {
-                        DecisionMode.DICE -> {
-                            lastPreview = DicePrefs.nextDice(avoid = lastPreview)
-                            diceCanvas.diceValue = lastPreview
-                            tvStageResult.text = "摇一摇…"
-                        }
-                        DecisionMode.COIN -> {
-                            diceCanvas.coinYes = (index % 2 == 0)
-                            tvStageResult.text = "抛起中…"
-                        }
-                        DecisionMode.POOL -> {
-                            val items = DicePrefs.getPoolItems(this)
-                            val item = items[index % items.size]
-                            diceCanvas.poolLabel = item
-                            tvStageResult.text = item
-                        }
-                    }
-                } else {
-                    diceCanvas.animate()
-                        .scaleX(1.0f)
-                        .scaleY(1.0f)
-                        .setInterpolator(OvershootInterpolator(2.0f))
-                        .setDuration(200L)
-                        .start()
-                    applyFinalInAppResult(mode)
-                    isRolling = false
-                }
-            }, delayMs)
-        }
-    }
-
-    private fun applyFinalInAppResult(mode: DecisionMode) {
-        DicePrefs.vibrateLand(this)
-        when (mode) {
-            DecisionMode.DICE -> {
-                val result = DicePrefs.nextDiceFair()
+        dice3dView.rollTo(
+            targetValue = result,
+            onBounce = { strength ->
+                DicePrefs.vibrateBounce(this, strength)
+            },
+            onLand = {
                 DicePrefs.setLastDice(this, result)
-                DicePrefs.addHistory(this, "骰子 $result 点")
+                DicePrefs.vibrateLand(this)
+                updateTrayReadout()
+                DiceNotificationService.syncIfPinned(this)
             }
-            DecisionMode.COIN -> {
-                val isYes = DicePrefs.nextCoinFair()
-                DicePrefs.setLastCoinYes(this, isYes)
-                val text = if (isYes) "冲！去做" else "算了吧"
-                DicePrefs.addHistory(this, "硬币：$text")
-            }
-            DecisionMode.POOL -> {
-                val chosen = DicePrefs.nextPoolFair(this)
-                DicePrefs.setLastPoolResult(this, chosen)
-                DicePrefs.addHistory(this, "抽签：$chosen")
-            }
-        }
-        DicePrefs.requestTileSync(this)
-        updateStageDisplay()
-        updateHistoryDisplay()
-    }
-
-    private fun requestAddQuickTile() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val statusBarManager = getSystemService(StatusBarManager::class.java)
-            statusBarManager.requestAddTileService(
-                ComponentName(this, DiceTileService::class.java),
-                getString(R.string.tile_default_label),
-                Icon.createWithResource(this, R.drawable.ic_dice_6),
-                mainExecutor
-            ) { resultCode ->
-                val msg = when (resultCode) {
-                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
-                        "已添加到顶部控制中心！下拉即可使用"
-                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
-                        "已经在你的顶部下拉栏里啦"
-                    else ->
-                        "你也可以下拉状态栏 → 点右上角编辑按钮手动拖入「摇骰子」"
-                }
-                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
-            }
-        } else {
-            AlertDialog.Builder(this)
-                .setTitle("添加到顶部下拉栏")
-                .setMessage("1. 从手机屏幕顶部向下滑动，展开控制中心\n2. 点击右上角的「编辑 / 铅笔」图标\n3. 在下方未添加区域找到「摇骰子」，拖到常用区即可")
-                .setPositiveButton("知道了", null)
-                .show()
-        }
+        )
     }
 }

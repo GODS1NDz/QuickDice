@@ -1,15 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_page">#111317</color>
-    <color name="bg_card">#1B1E24</color>
-    <color name="bg_chip">#262A33</color>
-    <color name="text_primary">#F3F4F6</color>
-    <color name="text_secondary">#959BA8</color>
-    <color name="accent_vermilion">#EF6B59</color>
-    <color name="accent_vermilion_soft">#332120</color>
-    <color name="divider">#2A2E38</color>
-    <color name="die_surface">#232730</color>
-    <color name="die_border">#343A46</color>
-    <color name="die_pip_dark">#F3F4F6</color>
-    <color name="die_pip_red">#F26D5B</color>
+    <!-- Aged Espresso / Mahogany Desk Skeuomorphic Dark Palette -->
+    <color name="bg_page_top">#241E1A</color>
+    <color name="bg_page_bottom">#171310</color>
+    <color name="status_bar_bg">#241E1A</color>
+
+    <color name="card_top">#302823</color>
+    <color name="card_bottom">#241E1A</color>
+    <color name="card_border">#483B32</color>
+    <color name="card_highlight">#24FFFFFF</color>
+    <color name="card_shadow">#66000000</color>
+
+    <color name="groove_fill">#191411</color>
+    <color name="groove_border">#3D322A</color>
+    <color name="groove_inner_shadow">#66000000</color>
+    <color name="groove_highlight">#1AFFFFFF</color>
+
+    <color name="tab_selected_top">#443830</color>
+    <color name="tab_selected_bottom">#322923</color>
+    <color name="tab_selected_border">#635245</color>
+
+    <color name="btn_ivory_top">#3E342D</color>
+    <color name="btn_ivory_bottom">#2E2621</color>
+    <color name="btn_ivory_pressed">#241E1A</color>
+    <color name="btn_ivory_border">#594A3F</color>
+
+    <color name="btn_red_top">#E85B48</color>
+    <color name="btn_red_mid">#CE3E2C</color>
+    <color name="btn_red_bottom">#A62819</color>
+    <color name="btn_red_pressed">#912215</color>
+    <color name="btn_red_border">#7A1B10</color>
+
+    <color name="text_primary">#F4ECE0</color>
+    <color name="text_secondary">#B1A293</color>
+    <color name="text_hint">#7A6D60</color>
+    <color name="text_shadow_light">#88000000</color>
+    <color name="accent_vermilion">#EF6451</color>
+    <color name="accent_brass">#D9AD6B</color>
+    <color name="divider">#3B312A</color>
+
+    <!-- Notification Adaptive Colors (Dark Shade) -->
+    <color name="notif_text_primary">#F6EFE4</color>
+    <color name="notif_text_secondary">#B8AA9B</color>
+    <color name="notif_badge_bg">#33D9AD6B</color>
+    <color name="notif_badge_border">#66D9AD6B</color>
+    <color name="notif_badge_text">#F0C987</color>
+    <color name="notif_edit_top">#3B322C</color>
+    <color name="notif_edit_bottom">#2B2420</color>
+    <color name="notif_edit_border">#56483E</color>
+    <color name="notif_edit_text">#EADFD0</color>
 </resources>

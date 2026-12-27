@@ -1,23 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">下拉骰子</string>
-    <string name="tile_default_label">摇骰子</string>
-    <string name="subtitle_tap_hint">点击骰子试手气 · 长按顶部磁贴可回到这里</string>
-    <string name="btn_add_tile">一键添加到顶部下拉栏</string>
-    <string name="section_mode">决策模式</string>
-    <string name="mode_dice">1-6 骰子</string>
-    <string name="mode_coin">去 / 不去</string>
-    <string name="mode_pool">自定义池</string>
-    <string name="pool_hint">用逗号或换行分隔选项，例如：火锅, 烤肉, 麻辣烫, 日料</string>
-    <string name="btn_save_pool">保存选项</string>
-    <string name="section_prefs">手感偏好</string>
-    <string name="pref_haptic">震动反馈</string>
-    <string name="pref_haptic_desc">滚动时的细微滴答与落定震动</string>
-    <string name="pref_anim">滚动动画</string>
-    <string name="pref_anim_desc">关闭后点击磁贴瞬间出结果</string>
-    <string name="section_history">最近记录</string>
-    <string name="history_empty">还没有摇过，点一下上面的骰子试试</string>
-    <string name="preset_food">今天吃什么</string>
-    <string name="preset_weekend">周末干嘛</string>
-    <string name="preset_buy">买不买</string>
+    <string name="app_name">摇骰子</string>
+    <string name="app_subtitle">拟物桌面骰盘 · 通知栏常驻即掷</string>
+    <string name="notif_channel_name">常驻通知栏骰子</string>
+    <string name="notif_channel_desc">在通知栏固定一颗 3D 拟物骰子，点击即可触发滚动</string>
+    <string name="pin_title">固定在通知栏</string>
+    <string name="pin_desc_on">已常驻 · 下拉通知栏点击骰子即可滚动</string>
+    <string name="pin_desc_off">未开启 · 打开后将固定在通知栏随时可掷</string>
+    <string name="mode_number">纯数字</string>
+    <string name="mode_content">数字 + 内容</string>
+    <string name="slots_title">1–6 点对应内容</string>
+    <string name="slots_sync_badge">自动同步通知栏</string>
+    <string name="btn_fill_sample">填入示例</string>
+    <string name="btn_clear_all">清空</string>
+    <string name="btn_roll_tray">轻触骰盘投掷</string>
+    <string name="haptic_label">震动</string>
 </resources>

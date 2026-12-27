@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Subtle thumb drop shadow -->
+    <item android:left="2dp" android:top="3dp" android:right="2dp" android:bottom="1dp">
+        <shape android:shape="oval">
+            <solid android:color="#40000000" />
+            <size android:width="28dp" android:height="28dp" />
+        </shape>
+    </item>
+    <!-- Raised glossy ivory-metal switch knob -->
+    <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
+        <shape android:shape="oval">
+            <gradient
+                android:angle="270"
+                android:startColor="#FFFFFF"
+                android:centerColor="#F4ECE0"
+                android:endColor="#D6C9B4" />
+            <stroke android:width="1dp" android:color="#B3A38C" />
+            <size android:width="26dp" android:height="26dp" />
+        </shape>
+    </item>
+    <!-- Recessed inner dimple on switch knob -->
+    <item android:left="8dp" android:top="8dp" android:right="8dp" android:bottom="8dp">
+        <shape android:shape="oval">
+            <gradient
+                android:angle="270"
+                android:startColor="#D8CBB7"
+                android:endColor="#FAF5EC" />
+        </shape>
+    </item>
+</layer-list>

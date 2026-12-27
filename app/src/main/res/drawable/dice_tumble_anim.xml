@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animation-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:oneshot="false">
+    <item android:drawable="@drawable/dice_roll_01" android:duration="55" />
+    <item android:drawable="@drawable/dice_roll_02" android:duration="55" />
+    <item android:drawable="@drawable/dice_roll_03" android:duration="55" />
+    <item android:drawable="@drawable/dice_roll_04" android:duration="55" />
+    <item android:drawable="@drawable/dice_roll_05" android:duration="55" />
+    <item android:drawable="@drawable/dice_roll_06" android:duration="55" />
+    <item android:drawable="@drawable/dice_roll_07" android:duration="55" />
+    <item android:drawable="@drawable/dice_roll_08" android:duration="55" />
+    <item android:drawable="@drawable/dice_roll_09" android:duration="55" />
+    <item android:drawable="@drawable/dice_roll_10" android:duration="55" />
+    <item android:drawable="@drawable/dice_roll_11" android:duration="55" />
+    <item android:drawable="@drawable/dice_roll_12" android:duration="55" />
+    <item android:drawable="@drawable/dice_roll_13" android:duration="55" />
+    <item android:drawable="@drawable/dice_roll_14" android:duration="55" />
+    <item android:drawable="@drawable/dice_roll_15" android:duration="55" />
+    <item android:drawable="@drawable/dice_roll_16" android:duration="55" />
+</animation-list>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Outer soft bottom drop shadow -->
+    <item android:top="2.5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/card_shadow" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+    <!-- Raised warm parchment card surface -->
+    <item android:bottom="2.5dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/card_top"
+                android:endColor="@color/card_bottom" />
+            <stroke android:width="1dp" android:color="@color/card_border" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+    <!-- Crisp 1dp top inner specular highlight -->
+    <item android:left="1.5dp" android:top="1dp" android:right="1.5dp" android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <stroke android:width="1dp" android:color="@color/card_highlight" />
+            <corners android:radius="19dp" />
+        </shape>
+    </item>
+</layer-list>
