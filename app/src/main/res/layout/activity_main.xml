@@ -1,23 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootScrollView"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_dark_stage"
+    android:clipToPadding="false"
     android:fillViewport="true"
     android:scrollbars="none">
 
     <LinearLayout
+        android:id="@+id/mainContentRoot"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="20dp"
-        android:paddingTop="14dp"
+        android:paddingTop="44dp"
         android:paddingBottom="36dp">
 
-        <!-- Technics-inspired Minimal Top Bar (Centered Title + Circular Sculpted Haptic Hardware Button) -->
+        <!-- Symmetrical Minimal Top Bar: History (Left) | QUICKDICE (Center) | Haptic (Right) -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="48dp">
+
+            <FrameLayout
+                android:id="@+id/btnHistory"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_gravity="start|center_vertical"
+                android:background="@drawable/bg_tech_circle_btn"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/ivHistoryIcon"
+                    android:layout_width="19dp"
+                    android:layout_height="19dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/history_title"
+                    android:src="@drawable/ic_history_minimal" />
+            </FrameLayout>
 
             <TextView
                 android:layout_width="wrap_content"
@@ -48,26 +69,27 @@
             </FrameLayout>
         </FrameLayout>
 
-        <!-- Subtle Hairline Rule (like Technics EAH-AZ80 header divider) -->
+        <!-- Subtle Hairline Rule -->
         <View
-            android:layout_width="180dp"
+            android:layout_width="164dp"
             android:layout_height="1dp"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="6dp"
             android:background="@color/obsidian_divider" />
 
-        <!-- Floating Open Hero Stage: 100% Opaque 3D Satin-Pearl Die (ZERO box, ZERO border!) -->
+        <!-- Floating Open Hero Stage: 100% Opaque 3D Satin-Pearl Die (ZERO box, ZERO stroke) -->
         <FrameLayout
             android:id="@+id/diceStage"
             android:layout_width="match_parent"
-            android:layout_height="224dp"
-            android:layout_marginTop="8dp"
+            android:layout_height="226dp"
+            android:layout_marginTop="10dp"
             android:clickable="true"
             android:focusable="true">
 
             <View
-                android:layout_width="216dp"
-                android:layout_height="216dp"
+                android:id="@+id/viewHeroGlow"
+                android:layout_width="220dp"
+                android:layout_height="220dp"
                 android:layout_gravity="center"
                 android:background="@drawable/bg_hero_glow" />
 
@@ -78,7 +100,7 @@
                 android:layout_gravity="center" />
         </FrameLayout>
 
-        <!-- Clean Minimalist Numeric & Content Readout (like Technics clean large readout) -->
+        <!-- Clean Minimalist Numeric & Custom Content Readout -->
         <LinearLayout
             android:id="@+id/resultReadoutArea"
             android:layout_width="match_parent"
@@ -87,9 +109,10 @@
             android:focusable="true"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingBottom="18dp">
+            android:paddingBottom="20dp">
 
             <LinearLayout
+                android:id="@+id/resultNumberGroup"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="bottom"
@@ -129,7 +152,7 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- Sculpted Dark Pill 1: Pin to Notification Shade (ZERO stroke!) -->
+        <!-- Sculpted Dark Pill 1: Pin to Notification Shade with Custom Metallic Skeuomorphic Toggle -->
         <LinearLayout
             android:id="@+id/pillPinNotif"
             android:layout_width="match_parent"
@@ -154,53 +177,60 @@
                 android:textColor="@color/text_primary"
                 android:textSize="15.5sp" />
 
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switchPinNotif"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="34dp"
-                android:thumb="@drawable/bg_switch_thumb"
-                android:track="@drawable/bg_switch_track" />
+            <com.quickdice.app.SkeuomorphicToggleView
+                android:id="@+id/togglePinNotif"
+                android:layout_width="58dp"
+                android:layout_height="32dp" />
         </LinearLayout>
 
-        <!-- Sculpted Recessed 2-Mode Switcher (ONLY 2 Modes, ZERO stroke!) -->
-        <LinearLayout
+        <!-- Sculpted Recessed 2-Mode Switcher with Smooth Gliding Pill Indicator ("点数" | "自定义") -->
+        <FrameLayout
+            android:id="@+id/modeTrough"
             android:layout_width="match_parent"
             android:layout_height="54dp"
             android:layout_marginTop="14dp"
             android:background="@drawable/bg_tech_recessed"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
             android:padding="4dp">
 
-            <TextView
-                android:id="@+id/tabModeNumber"
+            <View
+                android:id="@+id/modeSliderIndicator"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@drawable/bg_tech_tab_active"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="@string/mode_number"
-                android:textColor="@color/accent_yellow"
-                android:textSize="14.5sp"
-                android:textStyle="bold" />
+                android:background="@drawable/bg_tech_tab_active" />
 
-            <TextView
-                android:id="@+id/tabModeContent"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="@string/mode_content"
-                android:textColor="@color/text_secondary"
-                android:textSize="14.5sp" />
-        </LinearLayout>
+                android:orientation="horizontal">
 
-        <!-- 6-Slot Content Panel (Only visible in "数字 + 内容" mode, sculpted borderless dark pills!) -->
+                <TextView
+                    android:id="@+id/tabModeNumber"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/mode_number"
+                    android:textColor="@color/accent_yellow"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tabModeContent"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/mode_content"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14.5sp" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- 6-Slot Custom Content Panel (Visible in "自定义" Mode, Cascading Dark Sculpted Pills) -->
         <LinearLayout
             android:id="@+id/slotsContainer"
             android:layout_width="match_parent"
@@ -252,6 +282,7 @@
 
             <!-- Slot 1 -->
             <LinearLayout
+                android:id="@+id/rowSlot1"
                 android:layout_width="match_parent"
                 android:layout_height="58dp"
                 android:layout_marginBottom="10dp"
@@ -285,6 +316,7 @@
 
             <!-- Slot 2 -->
             <LinearLayout
+                android:id="@+id/rowSlot2"
                 android:layout_width="match_parent"
                 android:layout_height="58dp"
                 android:layout_marginBottom="10dp"
@@ -318,6 +350,7 @@
 
             <!-- Slot 3 -->
             <LinearLayout
+                android:id="@+id/rowSlot3"
                 android:layout_width="match_parent"
                 android:layout_height="58dp"
                 android:layout_marginBottom="10dp"
@@ -351,6 +384,7 @@
 
             <!-- Slot 4 -->
             <LinearLayout
+                android:id="@+id/rowSlot4"
                 android:layout_width="match_parent"
                 android:layout_height="58dp"
                 android:layout_marginBottom="10dp"
@@ -384,6 +418,7 @@
 
             <!-- Slot 5 -->
             <LinearLayout
+                android:id="@+id/rowSlot5"
                 android:layout_width="match_parent"
                 android:layout_height="58dp"
                 android:layout_marginBottom="10dp"
@@ -417,6 +452,7 @@
 
             <!-- Slot 6 -->
             <LinearLayout
+                android:id="@+id/rowSlot6"
                 android:layout_width="match_parent"
                 android:layout_height="58dp"
                 android:background="@drawable/bg_tech_pill"

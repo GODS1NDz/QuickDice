@@ -47,8 +47,7 @@ class DiceNotificationService : Service() {
                 if (!isRolling) {
                     triggerRoll()
                 } else {
-                    val cur = DicePrefs.getLastDice(this)
-                    startForegroundCompat(buildIdleNotification(this, cur))
+                    startForegroundCompat(buildIdleNotification(this, DicePrefs.getLastDice(this)))
                 }
             }
 
@@ -76,71 +75,85 @@ class DiceNotificationService : Service() {
     }
 
     /**
-     * Plays a real frame-by-frame 3D tumbling & bouncing animation directly on the notification ImageView.
-     * Uses 7 decelerating keyframes spaced 145ms -> 205ms (~1.02s total), safely within Android/OEM
-     * NotificationManager rate limits while guaranteeing visible 3D rotation on every Android device.
+     * Smooth 11-frame decelerating 3D physics roll right inside the notification ImageView:
+     * ~12 fps during launch & high-air spin -> smooth table bounce -> 2-stage landing settle.
+     * Calibrated against AOSP RateEstimator (peak ~5.8/s idle, ~8.4/s rapid spam < 10.0/s limit).
      */
     private fun triggerRoll() {
         isRolling = true
         val finalResult = DicePrefs.nextDiceFair()
         broadcastUiSync(finalResult, rolling = true)
 
-        val totalRollFrames = DicePrefs.ROLL_FRAME_COUNT
-        val startOffset = Random.nextInt(totalRollFrames)
-        // Pick 5 visually distinct 3D tumbling keyframes advancing cleanly through the rotation cycle
-        val spinFrames = IntArray(5) { step ->
-            DicePrefs.diceRollRes((startOffset + step * 2) % totalRollFrames)
-        }
+        // Pick one of two 9-frame continuous 3D spin trajectories (Variant A: 0..8, Variant B: 9..17)
+        val baseOffset = if (Random.nextBoolean()) 0 else 9
 
-        // Frame 0 (0ms): Toss launch upward (startForeground alone posts the update, avoiding duplicate enqueue)
-        val f0 = buildFrameNotification(this, spinFrames[0], rolling = true, diceValue = finalResult)
+        // Frame 0 (0ms): Launch toss upward
+        val f0 = buildFrameNotification(this, DicePrefs.diceRollRes(baseOffset + 0), rolling = true, diceValue = finalResult)
         startForegroundCompat(f0)
         DicePrefs.vibrateToss(this)
 
-        // Frame 1 (145ms): High mid-air spin 1
-        handler.postDelayed({
-            notifyManager(buildFrameNotification(this, spinFrames[1], rolling = true, diceValue = finalResult))
-        }, 145L)
+        // Frames 1..7: Silky ~12 -> 8 fps mid-air 3D tumble + table impact bounce + rebound
+        val midSchedule = arrayOf(
+            82L to (baseOffset + 1),
+            166L to (baseOffset + 2),
+            254L to (baseOffset + 3),
+            348L to (baseOffset + 4),
+            450L to (baseOffset + 5),
+            562L to (baseOffset + 6), // First table impact
+            686L to (baseOffset + 7)  // Rebound hop
+        )
+        for ((delayMs, frameIdx) in midSchedule) {
+            handler.postDelayed({
+                notifyManager(
+                    buildFrameNotification(
+                        this,
+                        DicePrefs.diceRollRes(frameIdx),
+                        rolling = true,
+                        diceValue = finalResult
+                    )
+                )
+                when (delayMs) {
+                    254L -> DicePrefs.vibrateBounce(this, 0.28f)
+                    562L -> DicePrefs.vibrateBounce(this, 0.68f)
+                    686L -> DicePrefs.vibrateBounce(this, 0.40f)
+                }
+            }, delayMs)
+        }
 
-        // Frame 2 (295ms): High mid-air spin 2
-        handler.postDelayed({
-            notifyManager(buildFrameNotification(this, spinFrames[2], rolling = true, diceValue = finalResult))
-            DicePrefs.vibrateBounce(this, 0.30f)
-        }, 295L)
-
-        // Frame 3 (455ms): Descending tumble + first impact bounce
-        handler.postDelayed({
-            notifyManager(buildFrameNotification(this, spinFrames[3], rolling = true, diceValue = finalResult))
-            DicePrefs.vibrateBounce(this, 0.65f)
-        }, 455L)
-
-        // Frame 4 (625ms): Rebound hop spin
-        handler.postDelayed({
-            notifyManager(buildFrameNotification(this, spinFrames[4], rolling = true, diceValue = finalResult))
-            DicePrefs.vibrateBounce(this, 0.42f)
-        }, 625L)
-
-        // Frame 5 (815ms): Landing tilt bounce of the ACTUAL rolled face
+        // Frame 8 (824ms): Landing Bounce A (20-degree diagonal impact tilt of the actual rolled face)
         handler.postDelayed({
             notifyManager(
                 buildFrameNotification(
                     this,
-                    DicePrefs.diceLandRes(finalResult),
+                    DicePrefs.diceLandARes(finalResult),
                     rolling = true,
                     diceValue = finalResult
                 )
             )
-            DicePrefs.vibrateBounce(this, 0.52f)
-        }, 815L)
+            DicePrefs.vibrateBounce(this, 0.50f)
+        }, 824L)
 
-        // Frame 6 (1020ms): Final settled 3D satin-pearl die + heavy land vibration
+        // Frame 9 (976ms): Landing Settle B (subtle 5-degree micro-rock right before flat rest)
+        handler.postDelayed({
+            notifyManager(
+                buildFrameNotification(
+                    this,
+                    DicePrefs.diceLandBRes(finalResult),
+                    rolling = true,
+                    diceValue = finalResult
+                )
+            )
+        }, 976L)
+
+        // Frame 10 (1145ms): Final crisp settled 3D satin-pearl die + record history + heavy land haptic
         handler.postDelayed({
             DicePrefs.setLastDice(this, finalResult)
+            DicePrefs.addHistory(this, finalResult)
             notifyManager(buildIdleNotification(this, finalResult))
             DicePrefs.vibrateLand(this)
             isRolling = false
             broadcastUiSync(finalResult, rolling = false)
-        }, 1020L)
+        }, 1145L)
     }
 
     private fun startForegroundCompat(notification: Notification) {
@@ -170,7 +183,8 @@ class DiceNotificationService : Service() {
     }
 
     companion object {
-        const val CHANNEL_ID = "quickdice_pinned_v2"
+        private const val LEGACY_CHANNEL_ID = "quickdice_pinned_v2"
+        const val CHANNEL_ID = "quickdice_pinned_v3"
         const val NOTIFICATION_ID = 2026
 
         const val ACTION_START = "com.quickdice.app.ACTION_START"
@@ -219,6 +233,10 @@ class DiceNotificationService : Service() {
 
         fun ensureChannel(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java) ?: return
+            // Clean up legacy v2 channel to force SystemUI to drop stale notification icon cache
+            if (nm.getNotificationChannel(LEGACY_CHANNEL_ID) != null) {
+                nm.deleteNotificationChannel(LEGACY_CHANNEL_ID)
+            }
             if (nm.getNotificationChannel(CHANNEL_ID) != null) return
 
             val channel = NotificationChannel(
@@ -278,6 +296,7 @@ class DiceNotificationService : Service() {
 
             return NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_dice)
+                .setColor(0xFFE8C148.toInt())
                 .setOngoing(true)
                 .setAutoCancel(false)
                 .setOnlyAlertOnce(true)

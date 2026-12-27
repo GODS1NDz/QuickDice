@@ -33,23 +33,23 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p release-output
-          cp app/build/outputs/apk/release/app-release.apk release-output/QuickDice-v3.0.apk
+          cp app/build/outputs/apk/release/app-release.apk release-output/QuickDice-v3.1.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: QuickDice-v3.0-APK
-          path: release-output/QuickDice-v3.0.apk
+          name: QuickDice-v3.1-APK
+          path: release-output/QuickDice-v3.1.apk
           retention-days: 30
 
       - name: Publish Direct Download Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v3.0 >/dev/null 2>&1; then
-            gh release upload v3.0 release-output/QuickDice-v3.0.apk --clobber
+          if gh release view v3.1 >/dev/null 2>&1; then
+            gh release upload v3.1 release-output/QuickDice-v3.1.apk --clobber
           else
-            gh release create v3.0 release-output/QuickDice-v3.0.apk \
-              --title "QuickDice v3.0 (高级黑暗系拟物 · 通知栏真3D转动)" \
-              --notes "统一高级黑无描边UI + 克制暖黄点缀 · 1点经典红芯居中图标 · 修复骰子半透明 · 进入App自动掷骰 · 极简通知栏真3D逐帧翻滚动画"
+            gh release create v3.1 release-output/QuickDice-v3.1.apk \
+              --title "QuickDice v3.1 (拟物金属开关 · 11帧丝滑通知栏动效 · 历史记录)" \
+              --notes "1. 修复状态栏重叠（Android 15 Insets 适配） 2. 自绘拉丝金属拟物拨动开关（彻底消除紫色） 3. 通知栏升级 11 帧高帧率 3D 翻滚+两段落地回弹及新3D状态栏图标 4. 新增 10 条历史记录弹窗 5. 模式更名为「点数」「自定义」并配齐滑块与级联微动效"
           fi

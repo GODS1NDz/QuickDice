@@ -17,6 +17,12 @@ enum class DiceMode(val id: String) {
     }
 }
 
+data class RollRecord(
+    val face: Int,
+    val content: String,
+    val timestampMs: Long
+)
+
 object DicePrefs {
     private const val PREF_NAME = "quick_dice_v2_prefs"
     private const val KEY_MODE = "mode"
@@ -24,6 +30,8 @@ object DicePrefs {
     private const val KEY_PINNED = "pinned_notification"
     private const val KEY_HAPTIC = "haptic_enabled"
     private const val KEY_SLOT_PREFIX = "slot_text_"
+    private const val KEY_HISTORY = "roll_history_v3"
+    private const val MAX_HISTORY = 10
 
     val SAMPLE_SLOTS = listOf(
         "火锅",
@@ -88,11 +96,42 @@ object DicePrefs {
         prefs(context).edit().putBoolean(KEY_HAPTIC, enabled).apply()
     }
 
+    fun addHistory(context: Context, face: Int) {
+        val mode = getMode(context)
+        val label = if (mode == DiceMode.CONTENT) {
+            getSlotText(context, face).trim().replace("|", " ").replace("\n", " ")
+        } else {
+            ""
+        }
+        val newEntry = RollRecord(face.coerceIn(1, 6), label, System.currentTimeMillis())
+        val updated = (listOf(newEntry) + getHistory(context)).take(MAX_HISTORY)
+        val encoded = updated.joinToString("\n") { "${it.face}|${it.timestampMs}|${it.content}" }
+        prefs(context).edit().putString(KEY_HISTORY, encoded).apply()
+    }
+
+    fun getHistory(context: Context): List<RollRecord> {
+        val raw = prefs(context).getString(KEY_HISTORY, "") ?: ""
+        if (raw.isBlank()) return emptyList()
+        return raw.lineSequence()
+            .mapNotNull { line ->
+                val parts = line.split("|", limit = 3)
+                if (parts.size < 2) return@mapNotNull null
+                val face = parts[0].toIntOrNull()?.coerceIn(1, 6) ?: return@mapNotNull null
+                val ts = parts[1].toLongOrNull() ?: 0L
+                val content = parts.getOrElse(2) { "" }
+                RollRecord(face, content, ts)
+            }
+            .take(MAX_HISTORY)
+            .toList()
+    }
+
+    fun clearHistory(context: Context) {
+        prefs(context).edit().remove(KEY_HISTORY).apply()
+    }
+
     fun nextDiceFair(): Int = random.nextInt(6) + 1
 
-    const val ROLL_FRAME_COUNT = 12
-
-    fun diceRollRes(index: Int): Int = when (index.mod(ROLL_FRAME_COUNT)) {
+    fun diceRollRes(index: Int): Int = when (index.mod(18)) {
         0 -> R.drawable.dice_roll_01
         1 -> R.drawable.dice_roll_02
         2 -> R.drawable.dice_roll_03
@@ -104,7 +143,31 @@ object DicePrefs {
         8 -> R.drawable.dice_roll_09
         9 -> R.drawable.dice_roll_10
         10 -> R.drawable.dice_roll_11
-        else -> R.drawable.dice_roll_12
+        11 -> R.drawable.dice_roll_12
+        12 -> R.drawable.dice_roll_13
+        13 -> R.drawable.dice_roll_14
+        14 -> R.drawable.dice_roll_15
+        15 -> R.drawable.dice_roll_16
+        16 -> R.drawable.dice_roll_17
+        else -> R.drawable.dice_roll_18
+    }
+
+    fun diceLandARes(value: Int): Int = when (value) {
+        1 -> R.drawable.dice_land_a_1
+        2 -> R.drawable.dice_land_a_2
+        3 -> R.drawable.dice_land_a_3
+        4 -> R.drawable.dice_land_a_4
+        5 -> R.drawable.dice_land_a_5
+        else -> R.drawable.dice_land_a_6
+    }
+
+    fun diceLandBRes(value: Int): Int = when (value) {
+        1 -> R.drawable.dice_land_b_1
+        2 -> R.drawable.dice_land_b_2
+        3 -> R.drawable.dice_land_b_3
+        4 -> R.drawable.dice_land_b_4
+        5 -> R.drawable.dice_land_b_5
+        else -> R.drawable.dice_land_b_6
     }
 
     fun diceFaceRes(value: Int): Int = when (value) {
@@ -114,15 +177,6 @@ object DicePrefs {
         4 -> R.drawable.dice_face_4
         5 -> R.drawable.dice_face_5
         else -> R.drawable.dice_face_6
-    }
-
-    fun diceLandRes(value: Int): Int = when (value) {
-        1 -> R.drawable.dice_land_1
-        2 -> R.drawable.dice_land_2
-        3 -> R.drawable.dice_land_3
-        4 -> R.drawable.dice_land_4
-        5 -> R.drawable.dice_land_5
-        else -> R.drawable.dice_land_6
     }
 
     fun diceSlotRes(value: Int): Int = when (value) {

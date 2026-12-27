@@ -5,8 +5,17 @@
         <item name="colorOnPrimary">#17171A</item>
         <item name="colorControlActivated">@color/accent_yellow</item>
         <item name="android:windowBackground">@color/obsidian_bg_top</item>
-        <item name="android:statusBarColor">@color/obsidian_bg_top</item>
-        <item name="android:navigationBarColor">@color/obsidian_bg_bottom</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.QuickDice.BottomSheet" parent="Theme.Material3.Dark.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.QuickDice.BottomSheet</item>
+    </style>
+
+    <style name="Widget.QuickDice.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="backgroundTint">@android:color/transparent</item>
     </style>
 </resources>
