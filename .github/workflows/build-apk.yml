@@ -33,23 +33,23 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p release-output
-          cp app/build/outputs/apk/release/app-release.apk release-output/QuickDice-v3.2.apk
+          cp app/build/outputs/apk/release/app-release.apk release-output/QuickDice-v3.3.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: QuickDice-v3.2-APK
-          path: release-output/QuickDice-v3.2.apk
+          name: QuickDice-v3.3-APK
+          path: release-output/QuickDice-v3.3.apk
           retention-days: 30
 
       - name: Publish Direct Download Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v3.2 >/dev/null 2>&1; then
-            gh release upload v3.2 release-output/QuickDice-v3.2.apk --clobber
+          if gh release view v3.3 >/dev/null 2>&1; then
+            gh release upload v3.3 release-output/QuickDice-v3.3.apk --clobber
           else
-            gh release create v3.2 release-output/QuickDice-v3.2.apk \
-              --title "QuickDice v3.2 (极致瘦身 · 锁屏免打扰 · 视觉居中精修)" \
-              --notes "1. 新图标资源名强制刷新通知栏左侧缓存图标 2. 通知栏骰子在深色方框内绝对视觉居中 3. 通知渠道改 IMPORTANCE_LOW + VISIBILITY_SECRET 默认不打扰锁屏 4. 顶部双圆形按钮图标视觉居中且历史记录改为主题黄 5. 移除 Material 冗余库 + 开启 R8 代码与资源压缩大幅瘦身"
+            gh release create v3.3 release-output/QuickDice-v3.3.apk \
+              --title "QuickDice v3.3 (高面数贝塞尔平滑着色 3D 骰子)" \
+              --notes "高密度倒角网格 + C1 连续平滑贝塞尔曲线（彻底消除轮廓与圆点毛边） · 3 段平滑着色 + 曲面径向高光 + 凹陷渐变圆点 + 无断层柔光径向阴影"
           fi

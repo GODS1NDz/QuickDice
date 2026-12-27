@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
@@ -16,6 +17,7 @@ import android.view.View
 import android.view.animation.LinearInterpolator
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -25,10 +27,11 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
- * 100% opaque real-time 60/120 FPS 3D satin-pearl skeuomorphic die.
- * Uses strictly separate opaqueFillPaint (alpha always 255) and overlayPaint to prevent alpha bleed.
- * Zero hard outlines; pure 3D directional lighting, concave machined pips (classic vermilion red 1-pip),
- * and damped multi-bounce gravity physics.
+ * Studio-grade 60/120 FPS 3D satin porcelain-titanium die:
+ * - High-density Minkowski rounded-cube sampling + C1 midpoint quadratic Bezier smoothing (ZERO jagged facets)
+ * - Smooth 3-stop directional shading + curved bevel radial specular bloom + hardware-accelerated dithering
+ * - 32-pt Bezier concave recessed pips with 3-stop smooth cavity gradients (classic vermilion red 1-pip)
+ * - Smooth radial-gradient softbox drop shadow (zero oval banding)
  */
 class SkeuomorphicDiceView @JvmOverloads constructor(
     context: Context,
@@ -62,18 +65,18 @@ class SkeuomorphicDiceView @JvmOverloads constructor(
             }
         }
 
-    // Dedicated 100% opaque gradient paint (alpha ALWAYS stays 255!)
-    private val opaqueFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    // Dedicated 100% opaque gradient paint (alpha ALWAYS stays 255!) with smooth dithering
+    private val opaqueFillPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
         style = Paint.Style.FILL
         alpha = 255
     }
 
-    // Separate paint ONLY for translucent highlights/reflections so opaqueFillPaint is never dimmed
-    private val overlayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    // Separate paint for translucent specular blooms & concave catch-light highlights
+    private val overlayPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
         style = Paint.Style.FILL
     }
 
-    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
         style = Paint.Style.FILL
     }
 
@@ -154,7 +157,7 @@ class SkeuomorphicDiceView @JvmOverloads constructor(
 
                 motionAlpha = if (t in 0.06f..0.72f) {
                     val peak = sin(((t - 0.06f) / 0.66f) * PI).toFloat()
-                    (0.50f * peak).coerceIn(0f, 0.50f)
+                    (0.48f * peak).coerceIn(0f, 0.48f)
                 } else {
                     0f
                 }
@@ -192,78 +195,97 @@ class SkeuomorphicDiceView @JvmOverloads constructor(
         val size = min(w, h)
         val cx = w * 0.5f
         val liftPx = liftNorm * size * 0.21f
-        val cy = h * 0.54f - liftPx
+        val cy = h * 0.53f - liftPx
         val baseScale = size * 0.27f * scaleMult
-        val shadowY = h * 0.81f
+        val shadowY = h * 0.80f
 
-        // 1. Soft dark contact shadow on matte obsidian stage
-        val shRx = size * (0.28f - 0.085f * liftNorm) * scaleMult
-        val shRy = size * (0.09f - 0.028f * liftNorm) * scaleMult
+        // 1. Silky smooth softbox radial-gradient ground shadow (zero concentric oval banding!)
+        val shRx = max(2f, size * (0.33f - 0.095f * liftNorm) * scaleMult)
+        val shRy = max(2f, size * (0.105f - 0.032f * liftNorm) * scaleMult)
         val shCy = shadowY + size * 0.015f * liftNorm
-        drawShadowLayer(canvas, cx + size * 0.012f, shCy, shRx * 1.28f, shRy * 1.28f, 0.20f * (1f - 0.45f * liftNorm))
-        drawShadowLayer(canvas, cx + size * 0.010f, shCy, shRx * 0.94f, shRy * 0.94f, 0.34f * (1f - 0.40f * liftNorm))
-        drawShadowLayer(canvas, cx + size * 0.006f, shCy, shRx * 0.64f, shRy * 0.64f, 0.44f * (1f - 0.35f * liftNorm))
+        val peakA = (0.50f * (1f - 0.38f * liftNorm)).coerceIn(0f, 1f)
+        shadowPaint.shader = RadialGradient(
+            0f, 0f, shRx,
+            intArrayOf(
+                Color.argb((peakA * 255).roundToInt(), 0, 0, 0),
+                Color.argb((peakA * 0.58f * 255).roundToInt(), 0, 0, 0),
+                Color.argb((peakA * 0.16f * 255).roundToInt(), 0, 0, 0),
+                Color.argb(0, 0, 0, 0)
+            ),
+            floatArrayOf(0f, 0.45f, 0.78f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.save()
+        canvas.translate(cx + size * 0.010f, shCy)
+        canvas.scale(1f, shRy / shRx)
+        canvas.drawCircle(0f, 0f, shRx, shadowPaint)
+        canvas.restore()
 
-        // 2. Subtle motion-blur swish arcs during fast spin (silver + whisper of theme yellow)
+        // 2. Subtle motion-blur swish arcs during peak mid-air velocity
         if (motionAlpha > 0.02f) {
             val arcR = baseScale * 1.48f
             ovalRect.set(cx - arcR, cy - arcR, cx + arcR, cy + arcR)
-            arcPaint.color = Color.argb((motionAlpha * 230).roundToInt(), 236, 236, 242)
-            arcPaint.strokeWidth = size * 0.020f
+            arcPaint.color = Color.argb((motionAlpha * 225).roundToInt(), 236, 236, 242)
+            arcPaint.strokeWidth = size * 0.019f
             canvas.drawArc(ovalRect, motionPhase, 60f, false, arcPaint)
 
             arcPaint.color = Color.argb((motionAlpha * 145).roundToInt(), 232, 193, 72)
-            arcPaint.strokeWidth = size * 0.014f
+            arcPaint.strokeWidth = size * 0.013f
             canvas.drawArc(ovalRect, motionPhase + 175f, 48f, false, arcPaint)
         }
 
-        // 3. 100% opaque Minkowski rounded-cube satin pearl-silver outer body (ZERO stroke)
-        opaqueFillPaint.alpha = 255
+        // 3. High-res C1-smooth Bezier Minkowski rounded-cube body + smooth curved shoulder specular bloom
         projectedHull.clear()
         for (p in HULL_3D_PTS) {
             val r = applyMat(currentMat, p)
             projectedHull.add(project(r, cx, cy, baseScale))
         }
-        val hull = convexHull(projectedHull)
+        val hull = simplifyHull(convexHull(projectedHull), size * 0.008f)
         if (hull.size >= 3) {
             var minX = Float.MAX_VALUE
             var maxX = -Float.MAX_VALUE
             var minY = Float.MAX_VALUE
             var maxY = -Float.MAX_VALUE
-            var sumX = 0f
-            var sumY = 0f
             for (pt in hull) {
                 if (pt.x < minX) minX = pt.x
                 if (pt.x > maxX) maxX = pt.x
                 if (pt.y < minY) minY = pt.y
                 if (pt.y > maxY) maxY = pt.y
-                sumX += pt.x
-                sumY += pt.y
             }
-            val hcx = sumX / hull.size
-            val hcy = sumY / hull.size
+            val span = max(1f, max(maxX - minX, maxY - minY))
 
-            buildPath(hull)
+            buildSmoothPath(hull)
+            opaqueFillPaint.alpha = 255
             opaqueFillPaint.shader = LinearGradient(
                 minX, minY, maxX, maxY,
-                Color.rgb(236, 237, 241),
-                Color.rgb(152, 155, 164),
+                intArrayOf(
+                    Color.rgb(242, 243, 247),
+                    Color.rgb(206, 209, 217),
+                    Color.rgb(148, 151, 162)
+                ),
+                floatArrayOf(0f, 0.52f, 1f),
                 Shader.TileMode.CLAMP
             )
             canvas.drawPath(workPath, opaqueFillPaint)
 
-            val innerHull = hull.map { Pt2(hcx + (it.x - hcx) * 0.94f, hcy + (it.y - hcy) * 0.94f) }
-            buildPath(innerHull)
-            opaqueFillPaint.shader = LinearGradient(
-                minX, minY, maxX, maxY,
-                Color.rgb(250, 250, 252),
-                Color.rgb(184, 187, 196),
+            // Smooth curved Phong specular sheen across top-left bevel shoulder
+            overlayPaint.shader = RadialGradient(
+                minX + (maxX - minX) * 0.28f,
+                minY + (maxY - minY) * 0.24f,
+                span * 0.82f,
+                intArrayOf(
+                    Color.argb(108, 255, 255, 255),
+                    Color.argb(36, 246, 247, 250),
+                    Color.argb(0, 220, 222, 230)
+                ),
+                floatArrayOf(0f, 0.48f, 1f),
                 Shader.TileMode.CLAMP
             )
-            canvas.drawPath(workPath, opaqueFillPaint)
+            canvas.drawPath(workPath, overlayPaint)
+            overlayPaint.shader = null
         }
 
-        // 4. Visible planar faces sorted back-to-front
+        // 4. Visible planar faces sorted back-to-front with C1-smooth Bezier contour & 3-stop shading
         val visible = ArrayList<Triple<Float, FaceDef, Array<Vec3>>>(3)
         for (face in FACES) {
             val nr = applyMat(currentMat, face.n)
@@ -303,16 +325,22 @@ class SkeuomorphicDiceView @JvmOverloads constructor(
 
             val ndotl = max(0f, dot(nr, LIGHT_DIR))
             val spec = max(0f, dot(nr, HALF_VEC)).toDouble().pow(20.0).toFloat()
-            val bright = min(1f, 0.34f + 0.62f * ndotl + 0.18f * spec)
-            val cHi = lerpRgb(178, 181, 190, 252, 252, 254, min(1f, bright + 0.15f))
-            val cLo = lerpRgb(144, 147, 156, 226, 228, 234, max(0f, bright - 0.14f))
+            val bright = min(1f, 0.36f + 0.60f * ndotl + 0.16f * spec)
+            val cHi = lerpRgb(182, 185, 194, 254, 254, 255, min(1f, bright + 0.14f))
+            val cMid = lerpRgb(166, 169, 178, 242, 243, 247, bright)
+            val cLo = lerpRgb(148, 151, 161, 226, 228, 235, max(0f, bright - 0.12f))
 
-            buildPath(facePts)
+            buildSmoothPath(facePts)
             opaqueFillPaint.alpha = 255
-            opaqueFillPaint.shader = LinearGradient(fMinX, fMinY, fMaxX, fMaxY, cHi, cLo, Shader.TileMode.CLAMP)
+            opaqueFillPaint.shader = LinearGradient(
+                fMinX, fMinY, fMaxX, fMaxY,
+                intArrayOf(cHi, cMid, cLo),
+                floatArrayOf(0f, 0.55f, 1f),
+                Shader.TileMode.CLAMP
+            )
             canvas.drawPath(workPath, opaqueFillPaint)
 
-            // Concave machined pips: Face 1 is classic vermilion red; 2..6 are deep obsidian
+            // 32-pt C1-smooth Bezier concave machined pips (Face 1 classic vermilion red; 2..6 obsidian)
             val isRed = (face.value == 1)
             val pipR = if (face.value == 1) 0.240f else 0.140f
             val toCam = norm(Vec3(-nr.x, -nr.y, CAM_D - nr.z))
@@ -323,29 +351,30 @@ class SkeuomorphicDiceView @JvmOverloads constructor(
                 val pu = puRaw * 0.90f
                 val pv = pvRaw * 0.90f
 
-                // Bottom-right concave catch-light lip (uses separate overlayPaint!)
-                val hlOff = size * 0.0065f
-                val hlPts = CIRCLE_12.map { (cx0, cy0) ->
-                    val cu = pu + cx0 * pipR * 1.08f
-                    val cv = pv + cy0 * pipR * 1.08f
+                // Smooth feathered bottom-right rim chamfer catch-light
+                val hlOff = size * 0.0060f
+                val hlPts = CIRCLE_32.map { (cx0, cy0) ->
+                    val cu = pu + cx0 * pipR * 1.10f
+                    val cv = pv + cy0 * pipR * 1.10f
                     val p3 = Vec3(
                         nr.x + ur.x * cu + vr.x * cv,
                         nr.y + ur.y * cu + vr.y * cv,
                         nr.z + ur.z * cu + vr.z * cv
                     )
                     val s = project(p3, cx, cy, baseScale)
-                    Pt2(s.x + hlOff, s.y + hlOff * 1.25f)
+                    Pt2(s.x + hlOff, s.y + hlOff * 1.22f)
                 }
-                buildPath(hlPts)
-                overlayPaint.color = Color.argb((185f * min(1f, 0.4f + ndotl)).roundToInt(), 255, 255, 255)
+                buildSmoothPath(hlPts)
+                overlayPaint.shader = null
+                overlayPaint.color = Color.argb((174f * min(1f, 0.4f + ndotl)).roundToInt(), 255, 255, 255)
                 canvas.drawPath(workPath, overlayPaint)
 
-                // Recessed concave pip body (100% opaque via opaqueFillPaint!)
+                // Smooth 3-stop concave bowl interior
                 var pMinX = Float.MAX_VALUE
                 var pMaxX = -Float.MAX_VALUE
                 var pMinY = Float.MAX_VALUE
                 var pMaxY = -Float.MAX_VALUE
-                val pipPts = CIRCLE_12.map { (cx0, cy0) ->
+                val pipPts = CIRCLE_32.map { (cx0, cy0) ->
                     val cu = pu + cx0 * pipR
                     val cv = pv + cy0 * pipR
                     val p3 = Vec3(
@@ -360,19 +389,25 @@ class SkeuomorphicDiceView @JvmOverloads constructor(
                         if (pt.y > pMaxY) pMaxY = pt.y
                     }
                 }
-                val pc0 = if (isRed) lerpRgb(118, 22, 18, 156, 32, 24, ndotl) else Color.rgb(16, 17, 20)
-                val pc1 = if (isRed) lerpRgb(206, 46, 36, 236, 62, 48, ndotl) else lerpRgb(42, 44, 52, 64, 67, 78, ndotl)
+                val pc0 = if (isRed) lerpRgb(96, 16, 12, 128, 24, 18, ndotl) else Color.rgb(12, 13, 16)
+                val pc1 = if (isRed) lerpRgb(176, 36, 26, 208, 46, 36, ndotl) else lerpRgb(28, 30, 36, 40, 43, 52, ndotl)
+                val pc2 = if (isRed) lerpRgb(224, 62, 48, 245, 78, 62, ndotl) else lerpRgb(54, 57, 68, 74, 78, 92, ndotl)
 
-                buildPath(pipPts)
+                buildSmoothPath(pipPts)
                 opaqueFillPaint.alpha = 255
-                opaqueFillPaint.shader = LinearGradient(pMinX, pMinY, pMaxX, pMaxY, pc0, pc1, Shader.TileMode.CLAMP)
+                opaqueFillPaint.shader = LinearGradient(
+                    pMinX, pMinY, pMaxX, pMaxY,
+                    intArrayOf(pc0, pc1, pc2),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
                 canvas.drawPath(workPath, opaqueFillPaint)
 
-                // Subtle gloss reflection inside concave dimple (uses separate overlayPaint!)
+                // Smooth micro-gloss reflection inside lower-right dimple
                 if (facing > 0.35f) {
-                    val glPts = CIRCLE_8.map { (cx0, cy0) ->
-                        val cu = pu + pipR * 0.22f + cx0 * pipR * 0.26f
-                        val cv = pv - pipR * 0.22f + cy0 * pipR * 0.26f
+                    val glPts = CIRCLE_16.map { (cx0, cy0) ->
+                        val cu = pu + pipR * 0.24f + cx0 * pipR * 0.26f
+                        val cv = pv - pipR * 0.24f + cy0 * pipR * 0.26f
                         val p3 = Vec3(
                             nr.x + ur.x * cu + vr.x * cv,
                             nr.y + ur.y * cu + vr.y * cv,
@@ -380,27 +415,32 @@ class SkeuomorphicDiceView @JvmOverloads constructor(
                         )
                         project(p3, cx, cy, baseScale)
                     }
-                    buildPath(glPts)
-                    overlayPaint.color = if (isRed) Color.argb(78, 255, 196, 184) else Color.argb(74, 180, 184, 196)
+                    buildSmoothPath(glPts)
+                    overlayPaint.shader = null
+                    overlayPaint.color = if (isRed) Color.argb(82, 255, 206, 194) else Color.argb(78, 190, 196, 210)
                     canvas.drawPath(workPath, overlayPaint)
                 }
             }
         }
         opaqueFillPaint.shader = null
+        shadowPaint.shader = null
     }
 
-    private fun drawShadowLayer(canvas: Canvas, cx: Float, cy: Float, rx: Float, ry: Float, alpha: Float) {
-        shadowPaint.color = Color.argb((alpha.coerceIn(0f, 1f) * 255f).roundToInt(), 0, 0, 0)
-        ovalRect.set(cx - rx, cy - ry, cx + rx, cy + ry)
-        canvas.drawOval(ovalRect, shadowPaint)
-    }
-
-    private fun buildPath(pts: List<Pt2>) {
+    /**
+     * Builds a C1-continuous smooth closed quadratic Bezier contour through segment midpoints,
+     * completely eliminating polygonal corner jaggedness at any display resolution.
+     */
+    private fun buildSmoothPath(pts: List<Pt2>) {
         workPath.reset()
-        if (pts.isEmpty()) return
-        workPath.moveTo(pts[0].x, pts[0].y)
-        for (i in 1 until pts.size) {
-            workPath.lineTo(pts[i].x, pts[i].y)
+        val n = pts.size
+        if (n < 3) return
+        val last = pts[n - 1]
+        val first = pts[0]
+        workPath.moveTo((last.x + first.x) * 0.5f, (last.y + first.y) * 0.5f)
+        for (i in 0 until n) {
+            val p = pts[i]
+            val nxt = pts[(i + 1) % n]
+            workPath.quadTo(p.x, p.y, (p.x + nxt.x) * 0.5f, (p.y + nxt.y) * 0.5f)
         }
         workPath.close()
     }
@@ -428,11 +468,12 @@ class SkeuomorphicDiceView @JvmOverloads constructor(
             6 to listOf(-0.46f to 0.48f, 0.46f to 0.48f, -0.46f to 0f, 0.46f to 0f, -0.46f to -0.48f, 0.46f to -0.48f)
         )
 
+        // High-density Minkowski rounded-cube mesh (22x36 = 828 smooth support vertices)
         private val HULL_3D_PTS: List<Vec3> = buildList {
             val a = 0.77f
             val r = 0.23f
-            val latSteps = 10
-            val lonSteps = 18
+            val latSteps = 22
+            val lonSteps = 36
             for (i in 0..latSteps) {
                 val lat = (-PI / 2.0 + PI * i / latSteps).toFloat()
                 val cl = cos(lat)
@@ -451,10 +492,11 @@ class SkeuomorphicDiceView @JvmOverloads constructor(
             }
         }
 
+        // Smooth 44-vertex planar face contour (10 segments per rounded corner)
         private val FACE_RING: List<Pair<Float, Float>> = buildList {
-            val half = 0.76f
-            val r = 0.14f
-            val segs = 3
+            val half = 0.77f
+            val r = 0.16f
+            val segs = 10
             val corners = listOf(
                 floatArrayOf(half - r, half - r, 0f, (PI / 2).toFloat()),
                 floatArrayOf(-half + r, half - r, (PI / 2).toFloat(), PI.toFloat()),
@@ -469,19 +511,19 @@ class SkeuomorphicDiceView @JvmOverloads constructor(
             }
         }
 
-        private val CIRCLE_12: List<Pair<Float, Float>> = (0 until 12).map { k ->
-            val a = (2.0 * PI * k / 12.0).toFloat()
+        private val CIRCLE_32: List<Pair<Float, Float>> = (0 until 32).map { k ->
+            val a = (2.0 * PI * k / 32.0).toFloat()
             cos(a) to sin(a)
         }
 
-        private val CIRCLE_8: List<Pair<Float, Float>> = (0 until 8).map { k ->
-            val a = (2.0 * PI * k / 8.0).toFloat()
+        private val CIRCLE_16: List<Pair<Float, Float>> = (0 until 16).map { k ->
+            val a = (2.0 * PI * k / 16.0).toFloat()
             cos(a) to sin(a)
         }
 
         private val REST_TILT_MAT = eulerMat(
-            Math.toRadians(14.0).toFloat(),
-            Math.toRadians(-11.0).toFloat(),
+            Math.toRadians(13.0).toFloat(),
+            Math.toRadians(-10.0).toFloat(),
             Math.toRadians(-2.0).toFloat()
         )
 
@@ -545,6 +587,23 @@ class SkeuomorphicDiceView @JvmOverloads constructor(
                 (g0 + (g1 - g0) * c).roundToInt(),
                 (b0 + (b1 - b0) * c).roundToInt()
             )
+        }
+
+        private fun simplifyHull(pts: List<Pt2>, minDist: Float): List<Pt2> {
+            if (pts.size <= 4) return pts
+            val out = ArrayList<Pt2>(pts.size)
+            out.add(pts[0])
+            for (i in 1 until pts.size) {
+                val prev = out[out.lastIndex]
+                val cur = pts[i]
+                if (hypot(cur.x - prev.x, cur.y - prev.y) >= minDist) {
+                    out.add(cur)
+                }
+            }
+            if (out.size > 3 && hypot(out[0].x - out[out.lastIndex].x, out[0].y - out[out.lastIndex].y) < minDist * 0.7f) {
+                out.removeAt(out.lastIndex)
+            }
+            return out
         }
 
         private fun convexHull(points: List<Pt2>): List<Pt2> {
